@@ -1,0 +1,28 @@
+# --- Python ---
+.venv/
+__pycache__/
+*.py[cod]
+
+# --- Host test / sim build ciktilari ---
+build/
+*.o
+*.out
+*.dSYM/
+
+# --- Buyuk veri: ASLA commit'lenmez, ml/00_fetch_dataset.py indirir ---
+ml/data/
+ml/artifacts/
+*.csv
+*.npz
+*.tflite
+
+# --- PlatformIO / ESP32 (Asama 5) ---
+firmware/.pio/
+firmware/.vscode/
+
+# --- macOS ---
+.DS_Store
+
+# --- Editor ---
+.idea/
+*.swp

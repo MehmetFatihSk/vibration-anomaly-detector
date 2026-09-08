@@ -1,7 +1,7 @@
 # Titresim Anomali Dedektoru
 
-> 🚧 **Durum: Asama 3 / 7** — ring buffer, oznitelik cikarimi, INT8 nicemleme ve
-> dense katman cekirdegi tamamlandi (44 test yesil). Sirada anomali karari var.
+> 🚧 **Durum: Asama 3 / 7 tamamlandi** — sinyal isleme, INT8 nicemleme, dense katman
+> cekirdegi ve anomali karari hazir (58 test yesil). Sirada gercek veriyle egitim var.
 
 ESP32 uzerinde FreeRTOS ile calisan, INT8 quantized autoencoder kullanarak
 donen makinelerde titresim anomalisi tespit eden kestirimci bakim projesi.

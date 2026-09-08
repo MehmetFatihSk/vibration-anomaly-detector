@@ -58,7 +58,8 @@ vad_status_t vad_rb_peek(const vad_ring_buffer_t *rb,
 /* En yeni n ornegi dst'ye KRONOLOJIK sirada (eskiden yeniye) kopyalar.
  * Halka sarmasini duzlestirir; oznitelik cikarimi bu sayede kesintisiz
  * bir dizi uzerinde calisir ve modulo aritmetigi bilmek zorunda kalmaz.
- * n > count ise VAD_ERR_UNDERFLOW doner ve dst'ye dokunulmaz. */
+ * n > count ise VAD_ERR_UNDERFLOW, n == 0 ise VAD_ERR_PARAM doner;
+ * her iki durumda da dst'ye dokunulmaz. */
 vad_status_t vad_rb_copy_window(const vad_ring_buffer_t *rb,
                                 vad_sample_t            *dst,
                                 uint16_t                 n);

@@ -1,6 +1,6 @@
 # Titresim Anomali Dedektoru
 
-> 🚧 **Durum: Asama 0 / 7** — test altyapisi kuruldu, ring buffer implementasyonu bekliyor.
+> 🚧 **Durum: Asama 1 / 7** — ring buffer tamamlandi (11 test yesil). Sirada oznitelik cikarimi var.
 
 ESP32 uzerinde FreeRTOS ile calisan, INT8 quantized autoencoder kullanarak
 donen makinelerde titresim anomalisi tespit eden kestirimci bakim projesi.

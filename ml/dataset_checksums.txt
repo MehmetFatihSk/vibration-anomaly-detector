@@ -1,0 +1,16 @@
+# MAFAULDA - indirilen arsivlerin SHA-256 ozetleri
+# Kaynak: https://www02.smt.ufrj.br/~offshore/mfs/page_01.html
+# Indirme tarihi: 2026-09-08
+#
+# Amac: TEKRARLANABILIRLIK. Bu ozetler dosyanin UFRJ'nin yayinladigi
+# dosya oldugunu KANITLAMAZ (yayinci checksum yayinlamiyor); yalnizca
+# "bu sonuclar tam olarak su dosyalardan uretildi" demeyi saglar.
+
+e275cb48c23046a89b5971e8b802e7ff06f26e8a70d46973a231cc5fc56c2fce  normal.zip
+0e4217a49377615f020a599945b63c1e45c1611c32a3d47bcfadd7e45d808438  imbalance.zip
+2ef4655fe17b3a8d41208a834d3c6a9084862ed155ec59a1c8f3785329bc970e  horizontal-misalignment.zip
+
+# Cikarilan CSV sayilari (resmi tabloyla uyusuyor):
+#   normal                  :  49
+#   imbalance               : 333
+#   horizontal-misalignment : 197

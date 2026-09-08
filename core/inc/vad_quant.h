@@ -35,6 +35,16 @@ typedef struct {
     int32_t zero_point; /* [-128, 127] */
 } vad_quant_params_t;
 
+/* "half away from zero" yuvarlama + [-128, 127] doygunlugu.
+ *
+ * Yuvarlama kuralinin TEK tanimi burasidir. Hem nicemleme hem de dense
+ * katmanin yeniden olceklemesi bu fonksiyonu cagirir; boylece iki yerde
+ * ayrisma ihtimali ortadan kalkar.
+ *
+ * Kirpma tamsayiya donusumden ONCE yapilir: aralik disi bir float'i
+ * tamsayiya cevirmek C'de tanimsiz davranistir. NaN -> 0. */
+int8_t vad_round_saturate_int8(float v);
+
 /* Skaler donusumler: parametre DEGER olarak gecer (8 bayt), boylece
  * NULL kontrolu gerekmez ve fonksiyonlar dogrudan deger dondurur. */
 int8_t vad_quantize_scalar(float x, vad_quant_params_t p);

@@ -21,8 +21,12 @@ static float round_half_away(float v)
     return (v >= 0.0f) ? floorf(v + 0.5f) : ceilf(v - 0.5f);
 }
 
-static int8_t clamp_to_int8(float v)
+int8_t vad_round_saturate_int8(float v)
 {
+    if (isnan(v)) {
+        return 0; /* tamsayiya donusum tanimsiz olurdu */
+    }
+    v = round_half_away(v);
     if (v < Q_MIN) { v = Q_MIN; }
     if (v > Q_MAX) { v = Q_MAX; }
     return (int8_t)v; /* artik aralik icinde: cast guvenli */
@@ -32,12 +36,12 @@ int8_t vad_quantize_scalar(float x, vad_quant_params_t p)
 {
     /* NaN'in isareti yoktur; doygunluga gidemez, "sifir" karsiligina duser. */
     if (isnan(x) || !(p.scale > 0.0f)) {
-        return clamp_to_int8((float)p.zero_point);
+        return vad_round_saturate_int8((float)p.zero_point);
     }
 
     /* +/-sonsuz burada dogal olarak +/-sonsuz kalir ve clamp'te doygunlasir. */
     const float scaled = round_half_away(x / p.scale) + (float)p.zero_point;
-    return clamp_to_int8(scaled);
+    return vad_round_saturate_int8(scaled);
 }
 
 float vad_dequantize_scalar(int8_t q, vad_quant_params_t p)

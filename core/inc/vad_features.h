@@ -25,6 +25,10 @@
 #ifndef VAD_FEATURES_H
 #define VAD_FEATURES_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "vad_types.h"
 
 #define VAD_AXIS_COUNT        3u
@@ -61,5 +65,9 @@ vad_status_t vad_features_extract(const vad_sample_t *window,
                                   uint16_t            n,
                                   float              *out,
                                   uint16_t            out_len);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* VAD_FEATURES_H */

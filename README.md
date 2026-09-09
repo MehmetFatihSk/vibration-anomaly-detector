@@ -1,8 +1,8 @@
 # Titresim Anomali Dedektoru
 
-> 🚧 **Durum: Asama 4.5 / 7** — sistem uctan uca calisiyor. Gercek MAFAULDA
-> kayitlari, cihazda kosacak C kodunun aynisiyla dogru siniflandiriliyor.
-> 63 test yesil. Sirada Wokwi/ESP32 katmani var.
+> 🚧 **Durum: Asama 6 / 7** — iki FreeRTOS gorevi + kuyruk, statik olusturma.
+> Cikarim hatti `core/vad_pipeline.c` icinde TEK yerde: vad_sim ve ESP32
+> gorevi ayni fonksiyonu cagirir. **69 test yesil.**
 
 ESP32 uzerinde FreeRTOS ile calisan, INT8 quantized autoencoder kullanarak
 donen makinelerde titresim anomalisi tespit eden kestirimci bakim projesi.
@@ -80,6 +80,8 @@ cikti (Spearman 0.990 -> 0.946); min/max kaldi.
 - `core/` altinda **dinamik bellek yok**. Moduller bellek ayirmaz; depolamayi cagiran taraf verir.
 - `core/` donanimdan ve isletim sisteminden **tamamen bagimsizdir** (`Arduino.h`, `freertos/*`, `malloc`, `printf` kullanilmaz).
 - Her modul once **API sozlesmesi (.h)**, sonra **kirmizi test**, sonra implementasyon seklinde yazilir.
+- Cikarim hatti (`vad_pipeline`) TEK yerde tanimlidir. Host simulatoru ve
+  ESP32 gorevi ayni fonksiyonu cagirir; kopyalanmis hat kabul edilmez.
 
 ## Uctan uca calisma (make sim)
 
@@ -105,6 +107,20 @@ imbalance_35g_29.9008Hz.csv
 Demo izleri (~29-30 Hz, yani ayni devirde) repoda: hiz farki degil ariza
 durumu olculsun diye. Saglikli ve arizali arasindaki yeniden uretim hatasi
 farki 15-25 kat; alarm 2 pencerede, yaklasik 380 ms icinde tetikleniyor.
+
+## Bellek butcesi (ESP32'de olculdu)
+
+Baglanmis ELF'ten okundu, tahmin degil - ayrinti: [docs/MEMORY_BUDGET.md](docs/MEMORY_BUDGET.md)
+
+| | Dedektorun payi |
+|---|---|
+| Kod | ~2 360 B |
+| INT8 model | 304 B |
+| Statik RAM (dedektor) | 3 208 B |
+| FreeRTOS (2 gorev + kuyruk) | 8 356 B |
+| Dinamik tahsis | **yok** |
+
+Toplam firmware: RAM %7.6, Flash %24.5 (buyuk kismi Arduino framework).
 
 ## Kurulum
 

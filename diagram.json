@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "author": "MehmetFatihSk",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-mpu6050", "id": "imu", "top": 60, "left": 250, "attrs": {} },
+    { "type": "wokwi-led", "id": "led1", "top": -60, "left": 190,
+      "attrs": { "color": "red", "label": "ALARM" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": -10, "left": 180,
+      "attrs": { "value": "220" } }
+  ],
+  "connections": [
+    [ "esp:GND.1", "imu:GND", "black", [] ],
+    [ "esp:3V3",   "imu:VCC", "red",   [] ],
+    [ "esp:21",    "imu:SDA", "green", [] ],
+    [ "esp:22",    "imu:SCL", "gold",  [] ],
+    [ "esp:2",     "r1:1",    "green", [] ],
+    [ "r1:2",      "led1:A",  "green", [] ],
+    [ "led1:C",    "esp:GND.2", "black", [] ]
+  ]
+}

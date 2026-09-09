@@ -28,6 +28,10 @@
 #ifndef VAD_QUANT_H
 #define VAD_QUANT_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "vad_types.h"
 
 typedef struct {
@@ -58,5 +62,9 @@ vad_status_t vad_quantize_array(const float *src, int8_t *dst,
 
 vad_status_t vad_dequantize_array(const int8_t *src, float *dst,
                                   uint16_t n, vad_quant_params_t p);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* VAD_QUANT_H */

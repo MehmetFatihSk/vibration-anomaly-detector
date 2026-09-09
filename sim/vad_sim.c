@@ -6,8 +6,9 @@
  *   ornek -> ring buffer -> oznitelik -> standartlastir -> INT8
  *         -> model -> yeniden uretim hatasi -> histerezis -> ALARM
  *
- * Sensor yerine dosya okumak disinda firmware'den farki yoktur:
- * ayni core/ kaynaklari, ayni model_data.h, dinamik bellek yok.
+ * Sensor yerine dosya okumak disinda firmware'den farki yoktur: cikarim
+ * hatti core/vad_pipeline.c icindedir ve ESP32 gorevi de AYNI fonksiyonu
+ * cagirir. Ayni kaynak, ayni model_data.h, dinamik bellek yok.
  *
  * Kullanim:  ./build/vad_sim [-nN] iz1.csv [iz2.csv ...]
  *            -nN : alarm icin gereken ardisik pencere sayisi (varsayilan 2)
@@ -17,9 +18,7 @@
 #include <string.h>
 
 #include "vad_anomaly.h"
-#include "vad_features.h"
-#include "vad_model.h"
-#include "vad_quant.h"
+#include "vad_pipeline.h"
 #include "vad_ring_buffer.h"
 
 #include "model_data.h"
@@ -36,36 +35,8 @@ static int8_t       qin[VAD_MODEL_INPUT_DIM];
 static int8_t       buf_a[VAD_MODEL_MAX_DIM];
 static int8_t       buf_b[VAD_MODEL_MAX_DIM];
 
-static const vad_quant_params_t IN_Q  = { VAD_MODEL_IN_SCALE,  VAD_MODEL_IN_ZP  };
-static const vad_quant_params_t OUT_Q = { VAD_MODEL_OUT_SCALE, VAD_MODEL_OUT_ZP };
-
-/* Bir pencerenin yeniden uretim hatasini hesaplar. */
-static vad_status_t infer(float *err_out)
-{
-    vad_status_t st = vad_features_extract(window, (uint16_t)WINDOW_LEN,
-                                           feats, VAD_FEATURE_COUNT);
-    if (st != VAD_OK) { return st; }
-
-    /* Modelin kullandigi oznitelikleri sec ve egitimdeki gibi standartlastir. */
-    for (uint16_t i = 0u; i < VAD_MODEL_INPUT_DIM; i++) {
-        const size_t src = (size_t)vad_model_feature_idx[i];
-        xn[i] = (feats[src] - vad_model_mu[i]) / vad_model_sd[i];
-    }
-
-    st = vad_quantize_array(xn, qin, VAD_MODEL_INPUT_DIM, IN_Q);
-    if (st != VAD_OK) { return st; }
-
-    const int8_t *src = qin;
-    int8_t       *dst = buf_a;
-    for (unsigned l = 0u; l < VAD_MODEL_LAYERS; l++) {
-        st = vad_dense_forward(&vad_model_layers[l], src, dst);
-        if (st != VAD_OK) { return st; }
-        src = dst;
-        dst = (dst == buf_a) ? buf_b : buf_a;
-    }
-
-    return vad_anomaly_error(qin, IN_Q, src, OUT_Q, VAD_MODEL_INPUT_DIM, err_out);
-}
+/* Ara tamponlar hatta DISARIDAN verilir; vad_pipeline bellek ayirmaz. */
+static const vad_scratch_t SCRATCH = { feats, xn, qin, buf_a, buf_b };
 
 static int run_trace(const char *path, uint16_t consecutive_on)
 {
@@ -114,7 +85,8 @@ static int run_trace(const char *path, uint16_t consecutive_on)
         if (vad_rb_copy_window(&rb, window, (uint16_t)WINDOW_LEN) != VAD_OK) { continue; }
 
         float err = 0.0f;
-        if (infer(&err) != VAD_OK) { continue; }
+        if (vad_pipeline_run(&vad_model_bundle, &SCRATCH, window,
+                             (uint16_t)WINDOW_LEN, &err) != VAD_OK) { continue; }
 
         n_win++;
         err_sum += err;

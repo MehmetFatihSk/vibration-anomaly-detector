@@ -20,6 +20,10 @@
 #ifndef VAD_RING_BUFFER_H
 #define VAD_RING_BUFFER_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "vad_types.h"
 
 typedef struct {
@@ -63,5 +67,9 @@ vad_status_t vad_rb_peek(const vad_ring_buffer_t *rb,
 vad_status_t vad_rb_copy_window(const vad_ring_buffer_t *rb,
                                 vad_sample_t            *dst,
                                 uint16_t                 n);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* VAD_RING_BUFFER_H */

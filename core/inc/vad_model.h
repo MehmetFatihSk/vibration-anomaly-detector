@@ -27,6 +27,10 @@
 #ifndef VAD_MODEL_H
 #define VAD_MODEL_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "vad_quant.h"
 #include "vad_types.h"
 
@@ -55,5 +59,9 @@ typedef struct {
 vad_status_t vad_dense_forward(const vad_dense_layer_t *layer,
                                const int8_t            *input,
                                int8_t                  *output);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* VAD_MODEL_H */

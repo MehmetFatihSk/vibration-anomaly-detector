@@ -106,9 +106,22 @@ static void test_nicemleme_olcekleri_pozitif(void)
     }
 }
 
+/* model_data.h icindeki paket, katman tablosuyla tutarli olmali. */
+static void test_model_paketi_tutarli(void)
+{
+    TEST_ASSERT_EQUAL_PTR(vad_model_layers, vad_model_bundle.layers);
+    TEST_ASSERT_EQUAL_UINT8(VAD_MODEL_LAYERS, vad_model_bundle.layer_count);
+    TEST_ASSERT_EQUAL_UINT16(VAD_MODEL_INPUT_DIM, vad_model_bundle.input_dim);
+    TEST_ASSERT_EQUAL_PTR(vad_model_mu, vad_model_bundle.mu);
+    TEST_ASSERT_EQUAL_PTR(vad_model_sd, vad_model_bundle.sd);
+    TEST_ASSERT_EQUAL_FLOAT(VAD_MODEL_IN_SCALE,  vad_model_bundle.in_q.scale);
+    TEST_ASSERT_EQUAL_FLOAT(VAD_MODEL_OUT_SCALE, vad_model_bundle.out_q.scale);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_model_paketi_tutarli);
     RUN_TEST(test_golden_vektorler_birebir_esitlesir);
     RUN_TEST(test_katman_boyutlari_zincirleniyor);
     RUN_TEST(test_ara_tamponlar_yeterli);

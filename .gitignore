@@ -20,8 +20,15 @@ ml/artifacts/
 *.tflite
 
 # --- PlatformIO / ESP32 (Asama 5) ---
-firmware/.pio/
+.pio/
 firmware/.vscode/
+
+# --- VS Code ---
+# c_cpp_properties.json PlatformIO tarafindan uretilir ve makineye ozel
+# MUTLAK yollar icerir. extensions.json ise faydali: klonlayan kisiye
+# gerekli eklentileri onerir.
+.vscode/*
+!.vscode/extensions.json
 
 # --- macOS ---
 .DS_Store
@@ -29,3 +36,11 @@ firmware/.vscode/
 # --- Editor ---
 .idea/
 *.swp
+
+# --- Sirlar: asla commit'lenmez ---
+# Wokwi lisansi normalde ~/.wokwi altinda tutulur (proje disinda), ama
+# yanlislikla buraya dusme ihtimaline karsi guvenlik agi:
+.wokwi/
+*.license
+*.token
+secrets.*

@@ -192,7 +192,7 @@ def main() -> int:
         f" * Flash     : {flash} bayt (agirlik int8 + bias int32)",
         " */",
         "#ifndef MODEL_DATA_H", "#define MODEL_DATA_H", "",
-        '#include "vad_model.h"', "",
+        '#include "vad_pipeline.h"', "",
         f"#define VAD_MODEL_LAYERS      {len(Ws)}",
         f"#define VAD_MODEL_INPUT_DIM   {Ws[0].shape[0]}",
         f"#define VAD_MODEL_MAX_DIM     {max(max(W.shape) for W in Ws)}", "",
@@ -225,7 +225,16 @@ def main() -> int:
             f" {{ {float(wq_p[i][0]):.8g}f, {wq_p[i][1]} }},"
             f" {{ {float(acts[i+1][0]):.8g}f, {acts[i+1][1]} }},\n"
             f"      {'true' if i < 3 else 'false'} }},")
-    lines += ["};", "", "#endif /* MODEL_DATA_H */"]
+    lines += ["};", "",
+              "/* Hattin tamamini tanimlayan paket. core/vad_pipeline.c bunu alir;",
+              " * boylece vad_sim ve ESP32 gorevi AYNI kodu cagirir. */",
+              "static const vad_model_bundle_t vad_model_bundle = {",
+              "    vad_model_layers, VAD_MODEL_LAYERS,",
+              "    vad_model_feature_idx, vad_model_mu, vad_model_sd,",
+              "    VAD_MODEL_INPUT_DIM,",
+              "    { VAD_MODEL_IN_SCALE,  VAD_MODEL_IN_ZP  },",
+              "    { VAD_MODEL_OUT_SCALE, VAD_MODEL_OUT_ZP }",
+              "};", "", "#endif /* MODEL_DATA_H */"]
     HDR_MODEL.parent.mkdir(parents=True, exist_ok=True)
     HDR_MODEL.write_text("\n".join(lines), encoding="utf-8")
     print(f"yazildi -> {HDR_MODEL.relative_to(ROOT.parent)}  ({flash} bayt model)")
@@ -263,7 +272,91 @@ def main() -> int:
     HDR_GOLDEN.parent.mkdir(parents=True, exist_ok=True)
     HDR_GOLDEN.write_text("\n".join(g), encoding="utf-8")
     print(f"yazildi -> {HDR_GOLDEN.relative_to(ROOT.parent)}  ({len(idx)} vektor)")
+
+    export_pipeline_golden(Ws, bs, mu, sd, cols, acts, wq_p, Wq, bq)
     return 0
+
+
+# --------------------------------------------------- uctan uca golden
+
+WINDOW_LEN = 256
+
+
+def export_pipeline_golden(Ws, bs, mu, sd, cols, acts, wq_p, Wq, bq):
+    """HAM PENCEREDEN hata degerine kadar tum hattin golden verisi.
+
+    Model-ici golden vektorler yalnizca katmanlari dogruluyordu. Bu ise
+    oznitelik cikarimi, oznitelik secimi, standartlastirma, nicemleme,
+    katmanlar ve hata hesabinin TAMAMINI kapsar."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("prep", ROOT / "02_preprocess.py")
+    prep = importlib.util.module_from_spec(spec); spec.loader.exec_module(prep)
+
+    traces = sorted((ROOT.parent / "sim" / "traces").glob("*.csv"))
+    if not traces:
+        print("ATLANDI: sim/traces bos (once ml/10_export_sim_traces.py)")
+        return
+
+    rows = []
+    for t in traces[:6]:
+        sig = np.loadtxt(t, delimiter=",", dtype=np.int16)
+        # kayittan ortadan bir pencere al
+        s0 = (sig.shape[0] // 2) & ~1
+        win = sig[s0:s0 + WINDOW_LEN]
+        if win.shape[0] < WINDOW_LEN:
+            continue
+
+        feats = prep.features_from_window(win)                    # 12 oznitelik
+        xn = ((feats[cols].astype(np.float32) - np.float32(mu))
+              / np.float32(sd)).astype(np.float32)
+
+        xq = round_sat_int8(np.float32(xn) / acts[0][0] + np.float32(acts[0][1]))
+        h = xq
+        for i in range(4):
+            h = q_dense(h, Wq[i], bq[i], acts[i][0], acts[i][1],
+                        wq_p[i][0], wq_p[i][1], acts[i+1][0], acts[i+1][1],
+                        relu=(i < 3))
+
+        a = (xq.astype(np.float32) - np.float32(acts[0][1])) * np.float32(acts[0][0])
+        r = (h.astype(np.float32)  - np.float32(acts[4][1])) * np.float32(acts[4][0])
+        acc = np.float32(0.0)
+        for k in range(len(a)):                       # C ile ayni: float32 birikim
+            d = np.float32(a[k] - r[k]); acc = np.float32(acc + d * d)
+        err = float(np.float32(acc / np.float32(len(a))))
+        rows.append((t.stem, win, err))
+
+    out = ROOT.parent / "test" / "support" / "golden_pipeline.h"
+    g = ["/* golden_pipeline.h - OTOMATIK URETILDI: ml/09_export_int8.py",
+         " *",
+         " * HAM PENCEREDEN hata degerine kadar TUM hattin referans verisi.",
+         " * vad_pipeline_run ayni pencere icin ayni hatayi uretmelidir.",
+         " * Kapsanan adimlar: oznitelik cikarimi, oznitelik secimi,",
+         " * standartlastirma, INT8 nicemleme, 4 katman, yeniden uretim hatasi.",
+         " */",
+         "#ifndef GOLDEN_PIPELINE_H", "#define GOLDEN_PIPELINE_H", "",
+         "#include <stdint.h>", "",
+         f"#define GP_COUNT      {len(rows)}",
+         f"#define GP_WINDOW_LEN {WINDOW_LEN}", "",
+         "typedef struct { const char *name; float expected_error; } gp_meta_t;", ""]
+
+    g.append("static const gp_meta_t gp_meta[GP_COUNT] = {")
+    for name, _w, err in rows:
+        g.append(f'    {{ "{name}", {err:.9g}f }},')
+    g += ["};", ""]
+
+    g.append("static const int16_t gp_window[GP_COUNT][GP_WINDOW_LEN][3] = {")
+    for _name, w, _e in rows:
+        g.append("  {")
+        for r_ in w:
+            g.append("    {%6d,%6d,%6d}," % (r_[0], r_[1], r_[2]))
+        g.append("  },")
+    g += ["};", "", "#endif /* GOLDEN_PIPELINE_H */"]
+
+    out.write_text("\n".join(g), encoding="utf-8")
+    print(f"yazildi -> {out.relative_to(ROOT.parent)}  "
+          f"({len(rows)} pencere, {out.stat().st_size/1024:.0f} KB)")
+    for name, _w, err in rows:
+        print(f"    {name:34s} beklenen hata {err:.6f}")
 
 
 if __name__ == "__main__":

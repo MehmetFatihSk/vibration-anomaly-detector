@@ -27,6 +27,10 @@
 #ifndef VAD_ANOMALY_H
 #define VAD_ANOMALY_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "vad_quant.h"
 #include "vad_types.h"
 
@@ -68,5 +72,9 @@ bool vad_anomaly_is_alarm(const vad_anomaly_detector_t *d);
 
 /* Alarmi ve sayaclari sifirlar; esikler korunur. */
 void vad_anomaly_reset(vad_anomaly_detector_t *d);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* VAD_ANOMALY_H */

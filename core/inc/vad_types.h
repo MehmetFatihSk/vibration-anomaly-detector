@@ -6,6 +6,10 @@
 #ifndef VAD_TYPES_H
 #define VAD_TYPES_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -28,5 +32,9 @@ typedef enum {
     VAD_ERR_PARAM,     /* gecersiz argüman (kapasite 0, index sinir disi, ...) */
     VAD_ERR_UNDERFLOW  /* istenen kadar veri henuz birikmemis */
 } vad_status_t;
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* VAD_TYPES_H */

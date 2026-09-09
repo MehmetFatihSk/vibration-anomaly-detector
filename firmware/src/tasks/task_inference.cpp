@@ -1,0 +1,128 @@
+/* task_inference.cpp - DUSUK oncelikli isleme gorevi.
+ *
+ * Kuyruktan ornekleri alir, ring buffer'a yazar ve her VAD_HOP ornekte
+ * bir tum zinciri kosar. Bu gorev uzun surse bile Task_Sensor onu keser
+ * ve ornekleme temposu bozulmaz - FreeRTOS'a gecmenin sebebi tam olarak
+ * budur.
+ *
+ * TUM TAMPONLAR STATIK. Bu gorev icinde hicbir dinamik tahsis yoktur.
+ */
+#include <Arduino.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/queue.h>
+#include <freertos/task.h>
+
+#include "vad_anomaly.h"
+#include "vad_pipeline.h"
+#include "vad_ring_buffer.h"
+
+#include "model_data.h"
+
+#include "hal_led.h"
+#include "task_config.h"
+#include "task_stats.h"
+
+extern QueueHandle_t g_sample_queue;
+extern TaskHandle_t  g_sensor_task;
+extern TaskHandle_t  g_infer_task;
+
+static vad_sample_t           rb_storage[VAD_WINDOW_LEN];
+static vad_sample_t           win[VAD_WINDOW_LEN];
+static float                  feats[VAD_FEATURE_COUNT];
+static float                  xn[VAD_MODEL_INPUT_DIM];
+static int8_t                 qin[VAD_MODEL_INPUT_DIM];
+static int8_t                 buf_a[VAD_MODEL_MAX_DIM];
+static int8_t                 buf_b[VAD_MODEL_MAX_DIM];
+static vad_ring_buffer_t      rb;
+static vad_anomaly_detector_t det;
+
+/* Cikarim hatti core/vad_pipeline.c icindedir; vad_sim de AYNI fonksiyonu
+ * cagirir. Daha once bu zincir burada ve vad_sim.c'de ayri ayri yazilmisti
+ * ve kopyalar ayrismaya baslamisti. */
+static const vad_scratch_t SCRATCH = { feats, xn, qin, buf_a, buf_b };
+
+static void report(uint32_t window_index)
+{
+    const uint32_t n   = g_stats.jitter_n;
+    const uint32_t avg = (n > 0u) ? (uint32_t)(g_stats.jitter_sum_us / n) : 0u;
+    const uint32_t mn  = (n > 0u) ? g_stats.jitter_min_us : 0u;
+
+    Serial.printf("  [saglik] jitter min/ort/maks %lu/%lu/%lu us | "
+                  "kuyruk tepe %lu/%d | dusen %lu\n",
+                  (unsigned long)mn, (unsigned long)avg,
+                  (unsigned long)g_stats.jitter_max_us,
+                  (unsigned long)g_stats.queue_peak, SAMPLE_QUEUE_DEPTH,
+                  (unsigned long)g_stats.dropped);
+
+    /* uxTaskGetStackHighWaterMark: gorevin OMRU BOYUNCA kullanilmadan kalan
+     * en dusuk yigin miktari. Kucuk bir sayi = tasmaya yakin. */
+    Serial.printf("  [yigin] sensor %u/%d B kaldi | cikarim %u/%d B kaldi | "
+                  "pencere %lu\n",
+                  (unsigned)uxTaskGetStackHighWaterMark(g_sensor_task),
+                  TASK_SENSOR_STACK_BYTES,
+                  (unsigned)uxTaskGetStackHighWaterMark(g_infer_task),
+                  TASK_INFER_STACK_BYTES,
+                  (unsigned long)window_index);
+
+    /* Pencereyi sifirla: hem tasmayi imkansiz kilar hem de bir sonraki
+     * rapor "son 10 pencerenin jitter'i"ni gosterir. */
+    vad_stats_reset_window(&g_stats);
+}
+
+void task_inference(void *arg)
+{
+    (void)arg;
+
+    (void)vad_rb_init(&rb, rb_storage, (uint16_t)VAD_WINDOW_LEN);
+
+    const vad_anomaly_config_t cfg = {
+        VAD_MODEL_THRESHOLD, VAD_MODEL_THRESHOLD * 0.6f, 2u, 3u
+    };
+    (void)vad_anomaly_init(&det, &cfg);
+
+    uint32_t hop_counter = 0u, window_index = 0u;
+    bool     last_alarm  = false;
+
+    for (;;) {
+        vad_sample_t s;
+        if (xQueueReceive(g_sample_queue, &s, portMAX_DELAY) != pdTRUE) {
+            continue;
+        }
+        (void)vad_rb_push(&rb, s);
+
+        if (!vad_rb_is_full(&rb) || (++hop_counter < VAD_HOP)) {
+            continue;
+        }
+        hop_counter = 0u;
+
+        if (vad_rb_copy_window(&rb, win, (uint16_t)VAD_WINDOW_LEN) != VAD_OK) {
+            continue;
+        }
+
+        const uint32_t t0 = micros();
+        float err = 0.0f;
+        const vad_status_t st = vad_pipeline_run(&vad_model_bundle, &SCRATCH,
+                                                 win, (uint16_t)VAD_WINDOW_LEN,
+                                                 &err);
+        const uint32_t dt = micros() - t0;
+        if (st != VAD_OK) { continue; }
+
+        bool alarm = false;
+        (void)vad_anomaly_update(&det, err, &alarm);
+        hal_led_set(alarm);
+        window_index++;
+
+        Serial.printf("pencere %3lu | hata %7.4f | cikarim %4lu us | %s\n",
+                      (unsigned long)window_index, (double)err,
+                      (unsigned long)dt, alarm ? "ALARM" : "-");
+
+        if (alarm != last_alarm) {
+            Serial.println(alarm ? ">>> ALARM ACILDI  (LED yaniyor)"
+                                 : "<<< alarm kapandi (LED sondu)");
+            last_alarm = alarm;
+        }
+        if ((window_index % REPORT_EVERY_WINDOWS) == 0u) {
+            report(window_index);
+        }
+    }
+}

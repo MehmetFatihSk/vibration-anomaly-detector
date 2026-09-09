@@ -8,7 +8,7 @@
 #ifndef MODEL_DATA_H
 #define MODEL_DATA_H
 
-#include "vad_model.h"
+#include "vad_pipeline.h"
 
 #define VAD_MODEL_LAYERS      4
 #define VAD_MODEL_INPUT_DIM   8
@@ -95,6 +95,16 @@ static const vad_dense_layer_t vad_model_layers[VAD_MODEL_LAYERS] = {
     { vad_w3, vad_b3, 8u, 8u,
       { 0.064852409f, -128 }, { 0.014326091f, 0 }, { 0.044641286f, -4 },
       false },
+};
+
+/* Hattin tamamini tanimlayan paket. core/vad_pipeline.c bunu alir;
+ * boylece vad_sim ve ESP32 gorevi AYNI kodu cagirir. */
+static const vad_model_bundle_t vad_model_bundle = {
+    vad_model_layers, VAD_MODEL_LAYERS,
+    vad_model_feature_idx, vad_model_mu, vad_model_sd,
+    VAD_MODEL_INPUT_DIM,
+    { VAD_MODEL_IN_SCALE,  VAD_MODEL_IN_ZP  },
+    { VAD_MODEL_OUT_SCALE, VAD_MODEL_OUT_ZP }
 };
 
 #endif /* MODEL_DATA_H */

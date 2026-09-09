@@ -18,7 +18,7 @@ CORE_SRC := $(wildcard core/src/*.c)
 TEST_SRC := $(wildcard test/test_*.c)
 BINS     := $(patsubst test/%.c,$(BUILD)/%,$(TEST_SRC))
 
-.PHONY: all test clean fetch-unity check-unity
+.PHONY: all test clean fetch-unity check-unity sim
 
 all: test
 
@@ -59,6 +59,13 @@ test: check-unity $(BINS)
 	done; \
 	if [ $$fail -ne 0 ]; then echo "SONUC: KIRMIZI"; else echo "SONUC: YESIL"; fi; \
 	exit $$fail
+
+## Uctan uca simulator: gercek core/ kodunu iz dosyalari uzerinde kosar.
+$(BUILD)/vad_sim: sim/vad_sim.c $(CORE_SRC) | $(BUILD)
+	@$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
+
+sim: $(BUILD)/vad_sim
+	@./$(BUILD)/vad_sim $(SIM_ARGS) sim/traces/*.csv
 
 clean:
 	@rm -rf $(BUILD)

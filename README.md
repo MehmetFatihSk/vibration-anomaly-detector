@@ -1,8 +1,8 @@
 # Titresim Anomali Dedektoru
 
-> 🚧 **Durum: Asama 4 / 7 tamamlandi** — model INT8'e nicemlendi (304 bayt) ve
-> Python ile C'nin BIREBIR ayni ciktiyi verdigi golden vektor testiyle dogrulandi.
-> 63 test yesil. Sirada uctan uca simulasyon (vad_sim) var.
+> 🚧 **Durum: Asama 4.5 / 7** — sistem uctan uca calisiyor. Gercek MAFAULDA
+> kayitlari, cihazda kosacak C kodunun aynisiyla dogru siniflandiriliyor.
+> 63 test yesil. Sirada Wokwi/ESP32 katmani var.
 
 ESP32 uzerinde FreeRTOS ile calisan, INT8 quantized autoencoder kullanarak
 donen makinelerde titresim anomalisi tespit eden kestirimci bakim projesi.
@@ -80,6 +80,31 @@ cikti (Spearman 0.990 -> 0.946); min/max kaldi.
 - `core/` altinda **dinamik bellek yok**. Moduller bellek ayirmaz; depolamayi cagiran taraf verir.
 - `core/` donanimdan ve isletim sisteminden **tamamen bagimsizdir** (`Arduino.h`, `freertos/*`, `malloc`, `printf` kullanilmaz).
 - Her modul once **API sozlesmesi (.h)**, sonra **kirmizi test**, sonra implementasyon seklinde yazilir.
+
+## Uctan uca calisma (make sim)
+
+`sim/vad_sim.c`, cihazda kosacak zincirin AYNISINI host'ta calistirir - tek fark
+verinin sensor yerine dosyadan gelmesi. Ayni `core/` kaynaklari, ayni
+`model_data.h`, dinamik bellek yok.
+
+```
+$ make sim
+model: 8-8-4-8-8 INT8 (220 parametre, 304 bayt) | esik 0.2272 | alarm icin 2 ardisik pencere
+----------------------------------------------------------------------
+saglikli_29.4912Hz.csv
+  pencere 38 | hata ort 0.0508  maks 0.2096 | esik 0.2272 | esik ustu 0
+  zaman cizgisi: ......................................
+  KARAR: sessiz
+
+imbalance_35g_29.9008Hz.csv
+  pencere 38 | hata ort 1.1393  maks 3.5702 | esik 0.2272 | esik ustu 30
+  zaman cizgisi: !AAAAAAAAAAAAAA.!AAAAAAAAAAAAAAAAAAAAA
+  KARAR: >>> ALARM <<<  (pencere 2'de tetiklendi)
+```
+
+Demo izleri (~29-30 Hz, yani ayni devirde) repoda: hiz farki degil ariza
+durumu olculsun diye. Saglikli ve arizali arasindaki yeniden uretim hatasi
+farki 15-25 kat; alarm 2 pencerede, yaklasik 380 ms icinde tetikleniyor.
 
 ## Kurulum
 

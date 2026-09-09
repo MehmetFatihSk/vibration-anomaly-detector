@@ -13,6 +13,9 @@ build/
 ml/data/
 ml/artifacts/
 *.csv
+
+# Istisna: kucuk demo izleri repoda dursun ki `make sim` klon sonrasi calissin
+!sim/traces/*.csv
 *.npz
 *.tflite
 

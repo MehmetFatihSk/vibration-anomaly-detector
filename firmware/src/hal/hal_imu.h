@@ -36,9 +36,6 @@ bool hal_imu_read(vad_sample_t *out);
 /* Aktif kaynak playback mi? Raporlama icin. */
 bool hal_imu_is_playback(void);
 
-/* Playback modunda kacinci ornekte oldugumuz (senaryo raporlamasi icin). */
-uint32_t hal_imu_playback_index(void);
-
 #ifdef __cplusplus
 }
 #endif

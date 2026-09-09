@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  host:
+    name: Host testleri (macOS mantigi, Linux'ta)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Once mimari kurallar: ihlal varsa testleri beklemeye gerek yok.
+      - name: Mimari kurallari
+        run: python3 tools/check_rules.py
+
+      # Unity repoda vendor'lanmis; ek kurulum gerekmez.
+      # AddressSanitizer + UBSan Makefile'da acik.
+      - name: Birim testleri
+        run: make test
+
+      - name: Uctan uca simulasyon
+        run: make sim
+
+  firmware:
+    name: ESP32 firmware derlemesi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # Xtensa arac zinciri buyuk; onbellege alinmazsa her kosuda yeniden iner.
+      - name: PlatformIO onbellegi
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            ~/.cache/pip
+          key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+
+      - name: PlatformIO kurulumu
+        run: pip install --upgrade platformio
+
+      - name: Derle
+        run: pio run
+
+      # Bellek butcesi iddiasi CI'da da gorunur olsun.
+      - name: Bellek kullanimi
+        run: pio run --target size 2>&1 | tail -20

@@ -20,6 +20,7 @@
 
 #include "hal_led.h"
 #include "task_config.h"
+#include "task_logic.h"
 #include "task_stats.h"
 
 extern QueueHandle_t g_sample_queue;
@@ -36,9 +37,8 @@ static int8_t                 buf_b[VAD_MODEL_MAX_DIM];
 static vad_ring_buffer_t      rb;
 static vad_anomaly_detector_t det;
 
-/* Cikarim hatti core/vad_pipeline.c icindedir; vad_sim de AYNI fonksiyonu
- * cagirir. Daha once bu zincir burada ve vad_sim.c'de ayri ayri yazilmisti
- * ve kopyalar ayrismaya baslamisti. */
+/* Cikarim hatti core/vad_pipeline.c icindedir; host simulatoru da ayni
+ * fonksiyonu cagirir. */
 static const vad_scratch_t SCRATCH = { feats, xn, qin, buf_a, buf_b };
 
 static void report(uint32_t window_index)
@@ -80,8 +80,11 @@ void task_inference(void *arg)
     };
     (void)vad_anomaly_init(&det, &cfg);
 
-    uint32_t hop_counter = 0u, window_index = 0u;
-    bool     last_alarm  = false;
+    /* Pencere temposu task_logic'te; host'ta test edilmis mantigin
+     * aynisini kullaniyoruz. */
+    vad_cadence_t cadence;
+    vad_cadence_reset(&cadence);
+    bool last_alarm = false;
 
     for (;;) {
         vad_sample_t s;
@@ -90,10 +93,9 @@ void task_inference(void *arg)
         }
         (void)vad_rb_push(&rb, s);
 
-        if (!vad_rb_is_full(&rb) || (++hop_counter < VAD_HOP)) {
+        if (!vad_cadence_on_sample(&cadence, vad_rb_is_full(&rb), VAD_HOP)) {
             continue;
         }
-        hop_counter = 0u;
 
         if (vad_rb_copy_window(&rb, win, (uint16_t)VAD_WINDOW_LEN) != VAD_OK) {
             continue;
@@ -101,7 +103,7 @@ void task_inference(void *arg)
 
         const uint32_t t0 = micros();
         float err = 0.0f;
-        const vad_status_t st = vad_pipeline_run(&vad_model_bundle, &SCRATCH,
+        const vad_status_t st = vad_ensemble_run(&vad_model_ensemble, &SCRATCH,
                                                  win, (uint16_t)VAD_WINDOW_LEN,
                                                  &err);
         const uint32_t dt = micros() - t0;
@@ -110,10 +112,9 @@ void task_inference(void *arg)
         bool alarm = false;
         (void)vad_anomaly_update(&det, err, &alarm);
         hal_led_set(alarm);
-        window_index++;
 
         Serial.printf("pencere %3lu | hata %7.4f | cikarim %4lu us | %s\n",
-                      (unsigned long)window_index, (double)err,
+                      (unsigned long)cadence.window_index, (double)err,
                       (unsigned long)dt, alarm ? "ALARM" : "-");
 
         if (alarm != last_alarm) {
@@ -121,8 +122,8 @@ void task_inference(void *arg)
                                  : "<<< alarm kapandi (LED sondu)");
             last_alarm = alarm;
         }
-        if ((window_index % REPORT_EVERY_WINDOWS) == 0u) {
-            report(window_index);
+        if ((cadence.window_index % REPORT_EVERY_WINDOWS) == 0u) {
+            report(cadence.window_index);
         }
     }
 }

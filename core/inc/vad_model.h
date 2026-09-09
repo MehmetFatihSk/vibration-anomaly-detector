@@ -1,9 +1,8 @@
 /* vad_model.h - INT8 nicemlenmis tam bagli (dense) katman cekirdegi.
  *
- * NEDEN ELDE YAZILDI: TFLite Micro yerine bu cekirdek kullaniliyor.
- * Kazanci: tensor arena / allocator yok, dolayisiyla "dinamik bellek yok"
- * kurali yapisal olarak garanti; ve cikarim kodunun kendisi de Unity ile
- * birim testine tabi tutulabiliyor.
+ * TFLite Micro yerine elde yazilmis cekirdek kullanilir. Tensor arena ve
+ * allocator bulunmadigi icin dinamik bellek yasagi yapisal olarak
+ * saglanir; cikarim kodu da birim testine tabi tutulabilir.
  *
  * ARITMETIK: "tamsayi birikim + tek float yeniden olcekleme"
  *
@@ -18,8 +17,8 @@
  * TASMA: in_dim <= 4096 ve |terim| <= 255*255 iken toplam int32'ye rahat
  *        sigar (4096 * 65025 ~= 2.7e8). Bu model icin in_dim <= 12.
  *
- * RELU: nicemlenmis alanda "sifir", out_zp degeridir. Bu yuzden ReLU
- *       alt siniri 0 degil out_zp'dir - sik yapilan bir hata.
+ * RELU: nicemlenmis alanda sifira karsilik gelen deger out_zp'dir; ReLU
+ *       alt siniri bu yuzden 0 degil out_zp olarak alinir.
  *
  * BELLEK: agirliklar ve bias cagiran tarafindan verilir (flash'ta const).
  *         Modul bellek ayirmaz, durum tutmaz.

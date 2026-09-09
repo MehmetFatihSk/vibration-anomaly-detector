@@ -1,7 +1,7 @@
 /* vad_ring_buffer.h - Sabit kapasiteli, dinamik bellek kullanmayan halka tampon.
  *
- * Sensor kesintisiz ornek uretir; biz yalnizca en yeni N ornegi tutmak
- * isteriz. Tampon dolunca en eski ornegin uzerine yazar.
+ * Sensor kesintisiz ornek uretir; yalnizca en yeni N ornek tutulur.
+ * Tampon dolunca en eski ornegin uzerine yazilir.
  *
  * BELLEK SOZLESMESI
  *   Bu modul bellek AYIRMAZ. Depolama dizisini cagiran taraf verir:

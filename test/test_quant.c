@@ -19,7 +19,7 @@ static void test_yuvarlama_yarim_sifirdan_uzaga(void)
 {
     TEST_ASSERT_EQUAL_INT8( 1, vad_quantize_scalar( 0.5f, UNIT));
     TEST_ASSERT_EQUAL_INT8(-1, vad_quantize_scalar(-0.5f, UNIT));
-    /* NumPy'nin np.round'u burada 2 verirdi; biz 3 istiyoruz. */
+    /* NumPy'nin np.round'u burada 2 dondurur; beklenen deger 3'tur. */
     TEST_ASSERT_EQUAL_INT8( 3, vad_quantize_scalar( 2.5f, UNIT));
     TEST_ASSERT_EQUAL_INT8(-3, vad_quantize_scalar(-2.5f, UNIT));
     TEST_ASSERT_EQUAL_INT8( 2, vad_quantize_scalar( 1.5f, UNIT));
@@ -110,17 +110,6 @@ static void test_dizi_nicemleme(void)
     TEST_ASSERT_EQUAL_INT8( 3, dst[2]);
 }
 
-static void test_dizi_geri_donusum(void)
-{
-    const int8_t src[2] = { -8, -12 };
-    float        dst[2] = { 0.0f, 0.0f };
-    const vad_quant_params_t p = { 0.5f, -10 };
-
-    TEST_ASSERT_EQUAL_INT(VAD_OK, vad_dequantize_array(src, dst, 2u, p));
-    TEST_ASSERT_FLOAT_WITHIN(EPS,  1.0f, dst[0]);
-    TEST_ASSERT_FLOAT_WITHIN(EPS, -1.0f, dst[1]);
-}
-
 static void test_dizi_sozlesme_ihlalleri(void)
 {
     const float  src[2] = { 1.0f, 2.0f };
@@ -149,7 +138,6 @@ int main(void)
     RUN_TEST(test_sonsuz_doygunluga_gider);
     RUN_TEST(test_gecersiz_scale_zero_point_dondurur);
     RUN_TEST(test_dizi_nicemleme);
-    RUN_TEST(test_dizi_geri_donusum);
     RUN_TEST(test_dizi_sozlesme_ihlalleri);
     return UNITY_END();
 }

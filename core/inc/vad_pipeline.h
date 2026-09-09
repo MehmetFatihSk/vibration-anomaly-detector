@@ -1,9 +1,8 @@
 /* vad_pipeline.h - Pencereden anomali skoruna kadar TEK hat.
  *
- * NEDEN VAR: bu zincir daha once iki yerde ayri ayri yazilmisti
- * (sim/vad_sim.c ve firmware/src/tasks/task_inference.cpp) ve kopyalar
- * birbirinden ayrismaya baslamisti. Projenin iddiasi "ayni kod host'ta
- * ve cihazda kosuyor"; bu iddia hattin da tek olmasini gerektirir.
+ * Cikarim zinciri TEK yerde tanimlidir. Host simulatoru (sim/vad_sim.c)
+ * ve ESP32 gorevi (firmware/src/tasks/task_inference.cpp) ayni fonksiyonu
+ * cagirir; kopyalanmis hat kabul edilmez.
  *
  * ZINCIR
  *   pencere -> oznitelik -> oznitelik secimi -> standartlastirma
@@ -54,13 +53,27 @@ typedef struct {
     int8_t *scratch_b;
 } vad_scratch_t;
 
-/* Bir pencereyi bastan sona isler ve yeniden uretim hatasini dondurur.
- * Hata durumunda *err_out'a dokunulmaz. */
-vad_status_t vad_pipeline_run(const vad_model_bundle_t *model,
-                              const vad_scratch_t      *scratch,
-                              const vad_sample_t       *window,
-                              uint16_t                  window_len,
-                              float                    *err_out);
+/* --- TOPLULUK ---
+ *
+ * Sinirli egitim verisiyle tek model rastgele baslangica duyarlidir:
+ * capraz dogrulamada tespit orani tohuma gore +/-6 puan degisir. Ayni
+ * veriyle farkli tohumlarla egitilmis uyelerin hatalari ortalandiginda
+ * sapma 0.2 puana iner ve tespit orani yukselir.
+ *
+ * Cihazdaki maliyet: uye basina ~304 bayt flash ve bir cikarim daha.
+ * RAM DEGISMEZ - uyeler sirayla kosar, ayni ara tamponlari paylasir. */
+typedef struct {
+    const vad_model_bundle_t *members;
+    uint8_t                   count;
+} vad_ensemble_t;
+
+/* Pencereyi topluluktan gecirir; hata, uyelerin hatalarinin ortalamasidir.
+ * Oznitelik cikarimi BIR KEZ yapilir (en pahali adim odur). */
+vad_status_t vad_ensemble_run(const vad_ensemble_t *ensemble,
+                              const vad_scratch_t  *scratch,
+                              const vad_sample_t   *window,
+                              uint16_t              window_len,
+                              float                *err_out);
 
 #ifdef __cplusplus
 }

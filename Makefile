@@ -1,20 +1,22 @@
 # Titresim Anomali Dedektoru - macOS host test kosucusu
 # GNU Make 3.81 (Xcode ile gelen surum) ile uyumludur.
 
-CC        := clang
+CC        ?= clang
 UNITY_VER := v2.6.0
 
 CSTD     := -std=c99
 WARN     := -Wall -Wextra -Werror -Wshadow -Wconversion -Wpedantic
 SAN      := -fsanitize=address,undefined -fno-omit-frame-pointer
 DBG      := -g -O1
-INCLUDES := -Icore/inc -Itest/unity -Itest/support -Ifirmware/src/model
+INCLUDES := -Icore/inc -Itest/unity -Itest/support -Ifirmware/src/model -Ifirmware/src/tasks
 CFLAGS   := $(CSTD) $(WARN) $(SAN) $(DBG) $(INCLUDES)
 LDFLAGS  := $(SAN)
 
 BUILD    := build
 UNITY_C  := test/unity/unity.c
 CORE_SRC := $(wildcard core/src/*.c)
+# Gorev mantiginin platformdan bagimsiz kismi da host'ta test edilir.
+TASK_SRC := firmware/src/tasks/task_logic.c
 TEST_SRC := $(wildcard test/test_*.c)
 BINS     := $(patsubst test/%.c,$(BUILD)/%,$(TEST_SRC))
 
@@ -46,7 +48,7 @@ $(BUILD):
 $(BUILD)/unity.o: $(UNITY_C) | $(BUILD)
 	@$(CC) $(CSTD) -w $(SAN) $(DBG) $(INCLUDES) -c $< -o $@
 
-$(BUILD)/test_%: test/test_%.c $(CORE_SRC) $(BUILD)/unity.o | $(BUILD)
+$(BUILD)/test_%: test/test_%.c $(CORE_SRC) $(TASK_SRC) $(BUILD)/unity.o | $(BUILD)
 	@$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
 
 ## Tum test binary'lerini derler ve kosar; biri bile duserse exit kodu 1.

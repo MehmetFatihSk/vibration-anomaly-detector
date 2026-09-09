@@ -28,6 +28,7 @@ typedef struct {
     volatile uint32_t jitter_max_us;
     volatile uint64_t jitter_sum_us;
     volatile uint32_t jitter_n;
+    volatile uint32_t last_sample_us; /* bir onceki ornegin zaman damgasi */
 
     volatile uint32_t queue_peak;     /* kuyrukta gorulen en yuksek doluluk */
 } vad_stats_t;

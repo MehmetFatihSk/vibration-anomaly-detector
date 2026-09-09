@@ -1,8 +1,7 @@
 /* vad_features.h - Ham pencereden model girdisi uretimi.
  *
- * Model ham dalga formunu GORMEZ. 256 orneklik bir pencere burada
- * 12 sayiya indirgenir; autoencoder yalnizca bu 12 sayiyi gorur.
- * Boylece model ~400 parametrede kalir ve ESP32'ye statik olarak sigar.
+ * Model ham dalga formunu almaz: pencere burada 12 sayiya indirgenir.
+ * Bu sayede model kucuk kalir ve ESP32'ye statik olarak sigar.
  *
  * EKSEN BASINA 4 OZNITELIK (secim gerekcesi):
  *   rms   - genel titresim enerjisi. Balanssizlik arttikca buyur.

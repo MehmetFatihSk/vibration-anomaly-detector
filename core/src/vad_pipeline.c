@@ -4,14 +4,11 @@
 #include "vad_anomaly.h"
 #include "vad_features.h"
 
-vad_status_t vad_pipeline_run(const vad_model_bundle_t *model,
-                              const vad_scratch_t      *scratch,
-                              const vad_sample_t       *window,
-                              uint16_t                  window_len,
-                              float                    *err_out)
+/* Ortak sozlesme kontrolu: model ve tamponlar gecerli mi. */
+static vad_status_t check_model_and_scratch(const vad_model_bundle_t *model,
+                                            const vad_scratch_t      *scratch)
 {
-    if ((model == NULL) || (scratch == NULL) ||
-        (window == NULL) || (err_out == NULL)) {
+    if ((model == NULL) || (scratch == NULL)) {
         return VAD_ERR_NULL;
     }
     if ((model->layers == NULL) || (model->feature_idx == NULL) ||
@@ -26,12 +23,22 @@ vad_status_t vad_pipeline_run(const vad_model_bundle_t *model,
     if ((model->layer_count == 0u) || (model->input_dim == 0u)) {
         return VAD_ERR_PARAM;
     }
+    return VAD_OK;
+}
 
-    vad_status_t st = vad_features_extract(window, window_len,
-                                           scratch->feats, VAD_FEATURE_COUNT);
-    if (st != VAD_OK) {
-        return st;
+/* Oznitelikler zaten scratch->feats icindeyken tek uyeyi kosar. */
+static vad_status_t run_member(const vad_model_bundle_t *model,
+                               const vad_scratch_t      *scratch,
+                               float                    *err_out)
+{
+    if (err_out == NULL) {
+        return VAD_ERR_NULL;
     }
+    const vad_status_t chk2 = check_model_and_scratch(model, scratch);
+    if (chk2 != VAD_OK) {
+        return chk2;
+    }
+    vad_status_t st = VAD_OK;
 
     /* Oznitelik secimi + standartlastirma: egitimde uygulanan donusumun
      * birebir aynisi. mu/sd egitim setinden gelir ve model_data.h icinde
@@ -70,4 +77,49 @@ vad_status_t vad_pipeline_run(const vad_model_bundle_t *model,
     return vad_anomaly_error(scratch->qin, model->in_q,
                              src, model->out_q,
                              model->input_dim, err_out);
+}
+
+
+vad_status_t vad_ensemble_run(const vad_ensemble_t *ensemble,
+                              const vad_scratch_t  *scratch,
+                              const vad_sample_t   *window,
+                              uint16_t              window_len,
+                              float                *err_out)
+{
+    if ((ensemble == NULL) || (scratch == NULL) ||
+        (window == NULL) || (err_out == NULL)) {
+        return VAD_ERR_NULL;
+    }
+    if (ensemble->members == NULL) {
+        return VAD_ERR_NULL;
+    }
+    if (ensemble->count == 0u) {
+        return VAD_ERR_PARAM;
+    }
+    if (scratch->feats == NULL) {
+        return VAD_ERR_NULL;
+    }
+
+    /* Oznitelik cikarimi EN PAHALI adimdir ve tum uyeler icin aynidir:
+     * bir kez yapilir, sonra her uye ayni oznitelikler uzerinde kosar. */
+    vad_status_t st = vad_features_extract(window, window_len,
+                                           scratch->feats, VAD_FEATURE_COUNT);
+    if (st != VAD_OK) {
+        return st;
+    }
+
+    /* Birikim float32'de, sonra uye sayisina bolunur - Python referansiyla
+     * ayni sira, ayni duyarlilik. */
+    float acc = 0.0f;
+    for (uint8_t m = 0u; m < ensemble->count; m++) {
+        float e = 0.0f;
+        st = run_member(&ensemble->members[m], scratch, &e);
+        if (st != VAD_OK) {
+            return st;
+        }
+        acc += e;
+    }
+
+    *err_out = acc / (float)ensemble->count;
+    return VAD_OK;
 }

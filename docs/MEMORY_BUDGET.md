@@ -10,50 +10,48 @@ Hedef: ESP32 (esp32dev), 320 KB dahili SRAM, 1.25 MB uygulama bolumu.
 | Surum | RAM | Flash |
 |---|---|---|
 | Asama 5 - tek loop() | 25 028 B (7.6%) | 321 685 B (24.5%) |
-| **Asama 6 - iki FreeRTOS gorevi** | **33 372 B (10.2%)** | **322 821 B (24.6%)** |
-| **FreeRTOS'un bedeli** | **+8 344 B** | **+1 136 B** |
+| Asama 6 - iki FreeRTOS gorevi | 33 372 B (10.2%) | 322 821 B (24.6%) |
+| **Asama 6 + 5 uyeli topluluk** | **33 396 B (10.2%)** | **325 789 B (24.9%)** |
+
+Iki gecisin maliyeti:
+
+| | RAM | Flash |
+|---|---|---|
+| FreeRTOS'a gecis | **+8 344 B** | +1 136 B |
+| Tek modelden topluluga | **+24 B** | +2 968 B |
+
+Toplulugun RAM'e neredeyse hic dokunmamasi tasarim geregi: uyeler SIRAYLA
+kosar ve ayni ara tamponlari paylasir. Artan 24 bayt yalnizca topluluk
+yapisi ve isaretcilerdir.
 
 Bu rakamlarin buyuk kismi Arduino framework'une aittir. Asagisi dedektorun
 kendi payidir.
 
-## Dedektorun payi - Flash
+## Dedektorun payi - Flash (ELF'ten olculdu)
 
 | Bilesen | Bayt |
 |---|---|
 | `vad_features_extract` | 451 |
 | `vad_dense_forward` | 253 |
+| `vad_pipeline_from_features` | 225 |
+| `vad_sensor_on_sample` | 224 |
+| `vad_ensemble_run` | 175 |
 | `vad_anomaly_error` | 157 |
+| `hal_imu_init` | 134 |
 | `vad_rb_copy_window` | 131 |
-| `vad_anomaly_update` | 122 |
-| `vad_quantize_array` | 93 |
-| `vad_rb_push` | 90 |
-| `vad_anomaly_init` | 77 |
-| `vad_quantize_scalar` | 75 |
-| `vad_round_saturate_int8` | 58 |
-| `vad_rb_init` | 49 |
-| diger `vad_*` | 58 |
-| `hal_*` (I2C surucusu + LED) | 246 |
-| `loop()` + `setup()` | ~500 |
-| **kod toplami** | **~2 360** |
-| INT8 model (agirlik + bias) | **304** |
-| **dedektor toplami** | **~2 664** |
+| diger `vad_*` / `hal_*` | ~606 |
+| `task_sensor` + `task_inference` + `loop`/`setup` | ~1 150 |
+| **kod toplami** | **~3 500** |
+| Model verisi: 5 uye agirlik + bias + katman tablolari + mu/sd | **2 848** |
+| **dedektor toplami** | **~6 350** |
 | *demo oynatma verisi (uretimde olmaz)* | *30 000* |
 
-Oynatma verisi yalnizca Wokwi demosu icindir: gercek donanimda veri
-sensorden gelir ve bu 30 KB tamamen ortadan kalkar.
+Ham INT8 agirlik ve bias'lar bunun 1 520 baytini olusturuyor; kalani katman
+tanimlayici tablolari ve normalizasyon parametreleri.
 
-## Dedektorun payi - Statik RAM
-
-| Tampon | Bayt | Ne |
-|---|---|---|
-| `rb_storage` | 1 536 | halka tampon (256 ornek x 3 eksen x 2 bayt) |
-| `win` | 1 536 | duzlestirilmis pencere kopyasi |
-| `feats` | 48 | 12 oznitelik (float) |
-| `xn` | 32 | standartlastirilmis model girdisi |
-| `qin`, `buf_a`, `buf_b` | 24 | INT8 giris + iki ara katman tamponu |
-| `rb`, `det` | 32 | halka tampon ve dedektor durumu |
-| sayaclar / bayraklar | 17 | tempo ve durum |
-| **toplam** | **3 225** | ESP32'nin 320 KB SRAM'inin **%1'i** |
+Topluluk tek modele gore ~3 KB daha fazla flash tutuyor. Karsiliginda
+saglikli kayitlarin esige olan guvenlik payi %8'den %57'ye cikiyor ve
+capraz dogrulamada tespit sapmasi 6.0 puandan 0.2'ye iniyor.
 
 ## FreeRTOS'un bedeli (Asama 6)
 
@@ -104,3 +102,15 @@ uzerinde calisiyor, modulo aritmetigi bilmiyor ve elle hesaplanmis test
 verileriyle dogrulanabiliyor. 3 225 baytin 320 KB icindeki payi %1 oldugu
 icin bu takas rahatlikla karsilanabilir. Bellek daralsaydi ilk burasi
 optimize edilirdi.
+
+## Projenin toplam statik RAM'i (olculdu)
+
+| | Bayt |
+|---|---|
+| Dedektor tamponlari (ring buffer, pencere, ara diziler) | 3 208 |
+| FreeRTOS (2 gorev yigini + kuyruk + TCB'ler) | 8 356 |
+| Topluluk yapisi ve sayaclar | ~77 |
+| **toplam** | **11 641** |
+
+ESP32'nin 320 KB dahili SRAM'inin **%3.6'si**. Geri kalan RAM kullanimi
+Arduino framework'une aittir.

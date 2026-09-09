@@ -1,7 +1,7 @@
-/* main.cpp - ASAMA 6: iki FreeRTOS gorevi + kuyruk.
+/* main.cpp - Uygulama girisi: iki FreeRTOS gorevi ve aralarindaki kuyruk.
  *
- * Asama 5'te tum zincir tek loop() icindeydi. Sorun: cikarim kostugu
- * surece sensor okunamiyordu. Simdi:
+ * Zincirin tek bir loop() icinde kosmasi, cikarim suresince sensorun
+ * okunamamasina yol acar. Gorev ayrimi bunu ortadan kaldirir:
  *
  *   Task_Sensor  (oncelik 5, cekirdek 0)  1 kHz'de okur -> kuyruk
  *   Task_Inference (oncelik 2, cekirdek 1) kuyruktan alir -> model -> LED

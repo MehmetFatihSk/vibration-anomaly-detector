@@ -1,6 +1,5 @@
 /* test_ring_buffer.c - vad_ring_buffer API sozlesmesinin birim testleri.
- * Bu testler implementasyondan ONCE yazildi; Asama 0'da hepsinin
- * basarisiz olmasi beklenir (KIRMIZI). */
+ * Testler implementasyondan once yazilmistir. */
 #include "unity.h"
 #include "vad_ring_buffer.h"
 

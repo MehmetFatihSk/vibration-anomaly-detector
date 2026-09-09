@@ -1,8 +1,8 @@
 /* vad_anomaly.h - Yeniden uretim hatasindan alarm karari.
  *
- * FIKIR: Autoencoder yalnizca SAGLIKLI titresimle egitilir. Girdiyi
- * yeniden uretmeyi ogrenir. Arizali bir sinyal geldiginde yeniden
- * uretemez, hata buyur. Yani "anomali" = "model bunu taniyamadi".
+ * Autoencoder yalnizca saglikli titresimle egitilir ve girdiyi yeniden
+ * uretmeyi ogrenir. Arizali sinyalde yeniden uretim basarisiz olur ve
+ * hata buyur; anomali bu hatanin esigi asmasi olarak tanimlanir.
  *
  * HATA OLCUSU: ortalama kare hata (MSE), GERCEK (dequantize edilmis)
  * alanda hesaplanir. Nicemlenmis alanda hesaplamak, giris ve cikisin

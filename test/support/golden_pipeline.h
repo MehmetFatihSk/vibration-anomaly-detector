@@ -1,9 +1,7 @@
-/* golden_pipeline.h - OTOMATIK URETILDI: ml/09_export_int8.py
+/* golden_pipeline.h - OTOMATIK URETILDI: ml/15_export_ensemble.py
  *
- * HAM PENCEREDEN hata degerine kadar TUM hattin referans verisi.
- * vad_pipeline_run ayni pencere icin ayni hatayi uretmelidir.
- * Kapsanan adimlar: oznitelik cikarimi, oznitelik secimi,
- * standartlastirma, INT8 nicemleme, 4 katman, yeniden uretim hatasi.
+ * HAM PENCEREDEN TOPLULUK hata degerine kadar tum hattin referansi.
+ * vad_ensemble_run ayni pencere icin ayni hatayi uretmelidir.
  */
 #ifndef GOLDEN_PIPELINE_H
 #define GOLDEN_PIPELINE_H
@@ -16,12 +14,12 @@
 typedef struct { const char *name; float expected_error; } gp_meta_t;
 
 static const gp_meta_t gp_meta[GP_COUNT] = {
-    { "hmisalign_1.0mm_29.4912Hz", 0.823238611f },
-    { "hmisalign_2.0mm_29.0816Hz", 0.377211422f },
-    { "imbalance_20g_29.4912Hz", 0.702447951f },
-    { "imbalance_35g_29.9008Hz", 2.24254322f },
-    { "saglikli_29.4912Hz", 0.0357028209f },
-    { "saglikli_43.6224Hz", 0.00597192533f },
+    { "hmisalign_1.0mm_29.4912Hz", 1.47702813f },
+    { "hmisalign_2.0mm_29.0816Hz", 0.70489049f },
+    { "imbalance_20g_29.4912Hz", 1.5784018f },
+    { "imbalance_35g_29.9008Hz", 7.5691824f },
+    { "saglikli_29.4912Hz", 0.0624237731f },
+    { "saglikli_43.6224Hz", 0.0857972354f },
 };
 
 static const int16_t gp_window[GP_COUNT][GP_WINDOW_LEN][3] = {

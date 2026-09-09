@@ -33,14 +33,14 @@ static vad_status_t run_model(const int8_t *in, int8_t *out)
     int8_t       *dst = buf_a;
 
     for (unsigned i = 0u; i < VAD_MODEL_LAYERS; i++) {
-        const vad_status_t st = vad_dense_forward(&vad_model_layers[i], src, dst);
+        const vad_status_t st = vad_dense_forward(&vad_m0_layers[i], src, dst);
         if (st != VAD_OK) {
             return st;
         }
         src = dst;
         dst = (dst == buf_a) ? buf_b : buf_a;
     }
-    memcpy(out, src, vad_model_layers[VAD_MODEL_LAYERS - 1u].out_dim);
+    memcpy(out, src, vad_m0_layers[VAD_MODEL_LAYERS - 1u].out_dim);
     return VAD_OK;
 }
 
@@ -63,21 +63,21 @@ static void test_golden_vektorler_birebir_esitlesir(void)
 /* Katman zinciri tutarli mi: her katmanin cikisi bir sonrakinin girisi. */
 static void test_katman_boyutlari_zincirleniyor(void)
 {
-    TEST_ASSERT_EQUAL_UINT16(VAD_MODEL_INPUT_DIM, vad_model_layers[0].in_dim);
+    TEST_ASSERT_EQUAL_UINT16(VAD_MODEL_INPUT_DIM, vad_m0_layers[0].in_dim);
 
     for (unsigned i = 1u; i < VAD_MODEL_LAYERS; i++) {
-        TEST_ASSERT_EQUAL_UINT16(vad_model_layers[i - 1u].out_dim,
-                                 vad_model_layers[i].in_dim);
+        TEST_ASSERT_EQUAL_UINT16(vad_m0_layers[i - 1u].out_dim,
+                                 vad_m0_layers[i].in_dim);
     }
     /* Autoencoder: cikis boyutu girise esit olmali. */
     TEST_ASSERT_EQUAL_UINT16(VAD_MODEL_INPUT_DIM,
-                             vad_model_layers[VAD_MODEL_LAYERS - 1u].out_dim);
+                             vad_m0_layers[VAD_MODEL_LAYERS - 1u].out_dim);
 }
 
 static void test_ara_tamponlar_yeterli(void)
 {
     for (unsigned i = 0u; i < VAD_MODEL_LAYERS; i++) {
-        TEST_ASSERT_TRUE(vad_model_layers[i].out_dim <= VAD_MODEL_MAX_DIM);
+        TEST_ASSERT_TRUE(vad_m0_layers[i].out_dim <= VAD_MODEL_MAX_DIM);
     }
 }
 
@@ -85,43 +85,50 @@ static void test_ara_tamponlar_yeterli(void)
 static void test_normalizasyon_parametreleri_gecerli(void)
 {
     for (unsigned i = 0u; i < VAD_MODEL_FEATURE_COUNT; i++) {
-        TEST_ASSERT_TRUE_MESSAGE(vad_model_sd[i] > 0.0f, "sd sifir veya negatif");
+        TEST_ASSERT_TRUE_MESSAGE(vad_m0_sd[i] > 0.0f, "sd sifir veya negatif");
         TEST_ASSERT_TRUE(vad_model_feature_idx[i] >= 0);
         TEST_ASSERT_TRUE(vad_model_feature_idx[i] < 12);
-        (void)vad_model_mu[i];
+        (void)vad_m0_mu[i];
     }
     TEST_ASSERT_EQUAL_UINT(VAD_MODEL_INPUT_DIM, VAD_MODEL_FEATURE_COUNT);
 }
 
 static void test_nicemleme_olcekleri_pozitif(void)
 {
-    TEST_ASSERT_TRUE(VAD_MODEL_IN_SCALE  > 0.0f);
-    TEST_ASSERT_TRUE(VAD_MODEL_OUT_SCALE > 0.0f);
     TEST_ASSERT_TRUE(VAD_MODEL_THRESHOLD > 0.0f);
 
     for (unsigned i = 0u; i < VAD_MODEL_LAYERS; i++) {
-        TEST_ASSERT_TRUE(vad_model_layers[i].in_q.scale  > 0.0f);
-        TEST_ASSERT_TRUE(vad_model_layers[i].w_q.scale   > 0.0f);
-        TEST_ASSERT_TRUE(vad_model_layers[i].out_q.scale > 0.0f);
+        TEST_ASSERT_TRUE(vad_m0_layers[i].in_q.scale  > 0.0f);
+        TEST_ASSERT_TRUE(vad_m0_layers[i].w_q.scale   > 0.0f);
+        TEST_ASSERT_TRUE(vad_m0_layers[i].out_q.scale > 0.0f);
     }
 }
 
-/* model_data.h icindeki paket, katman tablosuyla tutarli olmali. */
-static void test_model_paketi_tutarli(void)
+/* Topluluk tanimi uyelerle tutarli olmali. */
+static void test_topluluk_tutarli(void)
 {
-    TEST_ASSERT_EQUAL_PTR(vad_model_layers, vad_model_bundle.layers);
-    TEST_ASSERT_EQUAL_UINT8(VAD_MODEL_LAYERS, vad_model_bundle.layer_count);
-    TEST_ASSERT_EQUAL_UINT16(VAD_MODEL_INPUT_DIM, vad_model_bundle.input_dim);
-    TEST_ASSERT_EQUAL_PTR(vad_model_mu, vad_model_bundle.mu);
-    TEST_ASSERT_EQUAL_PTR(vad_model_sd, vad_model_bundle.sd);
-    TEST_ASSERT_EQUAL_FLOAT(VAD_MODEL_IN_SCALE,  vad_model_bundle.in_q.scale);
-    TEST_ASSERT_EQUAL_FLOAT(VAD_MODEL_OUT_SCALE, vad_model_bundle.out_q.scale);
+    TEST_ASSERT_EQUAL_PTR(vad_model_members, vad_model_ensemble.members);
+    TEST_ASSERT_EQUAL_UINT8(VAD_MODEL_MEMBERS, vad_model_ensemble.count);
+    TEST_ASSERT_TRUE(VAD_MODEL_MEMBERS >= 1);
+
+    for (unsigned m = 0u; m < VAD_MODEL_MEMBERS; m++) {
+        const vad_model_bundle_t *b = &vad_model_members[m];
+        TEST_ASSERT_EQUAL_UINT8(VAD_MODEL_LAYERS, b->layer_count);
+        TEST_ASSERT_EQUAL_UINT16(VAD_MODEL_INPUT_DIM, b->input_dim);
+        /* Tum uyeler ayni oznitelik altkumesini kullanir. */
+        TEST_ASSERT_EQUAL_PTR(vad_model_feature_idx, b->feature_idx);
+        TEST_ASSERT_NOT_NULL(b->layers);
+        TEST_ASSERT_NOT_NULL(b->mu);
+        TEST_ASSERT_NOT_NULL(b->sd);
+        TEST_ASSERT_TRUE(b->in_q.scale  > 0.0f);
+        TEST_ASSERT_TRUE(b->out_q.scale > 0.0f);
+    }
 }
 
 int main(void)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_model_paketi_tutarli);
+    RUN_TEST(test_topluluk_tutarli);
     RUN_TEST(test_golden_vektorler_birebir_esitlesir);
     RUN_TEST(test_katman_boyutlari_zincirleniyor);
     RUN_TEST(test_ara_tamponlar_yeterli);

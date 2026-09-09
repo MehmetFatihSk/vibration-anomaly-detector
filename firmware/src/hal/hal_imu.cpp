@@ -114,5 +114,3 @@ bool hal_imu_is_playback(void)
     return false;
 #endif
 }
-
-uint32_t hal_imu_playback_index(void) { return s_pb_index; }

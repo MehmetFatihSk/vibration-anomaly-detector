@@ -85,7 +85,7 @@ static int run_trace(const char *path, uint16_t consecutive_on)
         if (vad_rb_copy_window(&rb, window, (uint16_t)WINDOW_LEN) != VAD_OK) { continue; }
 
         float err = 0.0f;
-        if (vad_pipeline_run(&vad_model_bundle, &SCRATCH, window,
+        if (vad_ensemble_run(&vad_model_ensemble, &SCRATCH, window,
                              (uint16_t)WINDOW_LEN, &err) != VAD_OK) { continue; }
 
         n_win++;
@@ -134,7 +134,7 @@ int main(int argc, char **argv)
     }
 
     printf("model: %s | esik %.4f | alarm icin %u ardisik pencere\n",
-           "8-8-4-8-8 INT8 (220 parametre, 304 bayt)",
+           "5 modelli topluluk, 8-8-4-8-8 INT8 (1520 bayt)",
            (double)VAD_MODEL_THRESHOLD, need);
     printf("%.*s\n", 70, "----------------------------------------------------------------------");
 

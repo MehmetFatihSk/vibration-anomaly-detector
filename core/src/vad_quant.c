@@ -65,18 +65,3 @@ vad_status_t vad_quantize_array(const float *src, int8_t *dst,
     return VAD_OK;
 }
 
-vad_status_t vad_dequantize_array(const int8_t *src, float *dst,
-                                  uint16_t n, vad_quant_params_t p)
-{
-    if ((src == NULL) || (dst == NULL)) {
-        return VAD_ERR_NULL;
-    }
-    if ((n == 0u) || !(p.scale > 0.0f)) {
-        return VAD_ERR_PARAM;
-    }
-
-    for (uint16_t i = 0u; i < n; i++) {
-        dst[i] = vad_dequantize_scalar(src[i], p);
-    }
-    return VAD_OK;
-}

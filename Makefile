@@ -8,7 +8,7 @@ CSTD     := -std=c99
 WARN     := -Wall -Wextra -Werror -Wshadow -Wconversion -Wpedantic
 SAN      := -fsanitize=address,undefined -fno-omit-frame-pointer
 DBG      := -g -O1
-INCLUDES := -Icore/inc -Itest/unity -Itest/support
+INCLUDES := -Icore/inc -Itest/unity -Itest/support -Ifirmware/src/model
 CFLAGS   := $(CSTD) $(WARN) $(SAN) $(DBG) $(INCLUDES)
 LDFLAGS  := $(SAN)
 

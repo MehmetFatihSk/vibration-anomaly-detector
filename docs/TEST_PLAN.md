@@ -23,7 +23,8 @@ yok, `core/` donanimdan bagimsiz) her CI kosusunda denetler.
 | `test_golden.c` | 6 | Katmanlarin Python ile bit-exact esitligi (24 vektor) |
 | `test_pipeline.c` | 7 | **Ham pencereden hata degerine kadar tum hat** (6 pencere) |
 | `test_task_logic.c` | 11 | Jitter takibi, dusen ornek sayimi, kuyruk zirvesi, zaman sarmasi, pencere temposu |
-| **toplam** | **81** | |
+| `test_integration.c` | 8 | **Zincirin tamami**: ornek -> ring buffer -> tempo -> topluluk -> alarm |
+| **toplam** | **89** | |
 
 ## Beklenen degerler nereden geliyor
 
@@ -35,6 +36,30 @@ turetilmis olsalardi test kendi hatasini onaylardi.
 `golden_pipeline.h` dosyalarini `ml/15_export_ensemble.py` uretir. Python
 tarafi C'nin aritmetigini birebir taklit eder: int64 birikim, float32
 ara degerler, "half away from zero" yuvarlama.
+
+## Entegrasyon testi
+
+Diger testler modulleri tek tek dogrular; `test_integration.c` onlarin
+DOGRU BAGLANDIGINI dogrular. Veri olarak firmware'in flash'ina gomulen
+gercek kayit kullanilir (`playback_data.h`): ilk yarisi saglikli, ikinci
+yarisi arizali.
+
+Dogruladiklari: saglikli bolumde alarm calmamasi, arizali bolumde en fazla
+8 pencerede calmasi, arizali tepe hatasinin saglikli olaninin en az uc kati
+olmasi, ve 5000 ornekten tam 38 pencere cikmasi.
+
+Son madde onemli: beklenen pencere sayisi SABIT yazilidir, `VAD_HOP`'tan
+turetilmez. Turetilseydi yanlis bir hop degeri beklentiyi de degistirir ve
+test hicbir zaman dusmezdi. Ayni dosyada `VAD_WINDOW_LEN` ve `VAD_HOP`
+degerleri de sabitlenmistir: model 256 orneklik pencerelerle egitildigi
+icin bu sabitler degisirse oznitelik dagilimi kayar ve model gecersizlesir.
+
+## Derleme bagimliliklari
+
+Makefile, derleyicinin urettigi `.d` dosyalariyla baslik bagimliligini
+izler (`-MMD -MP`). Bunsuz `model_data.h` gibi URETILEN basliklar
+degistiginde `make test` yeniden derlemez ve testler eski modeli
+dogrulayip "yesil" derdi.
 
 ## En kritik test
 

@@ -12,6 +12,11 @@ INCLUDES := -Icore/inc -Itest/unity -Itest/support -Ifirmware/src/model -Ifirmwa
 CFLAGS   := $(CSTD) $(WARN) $(SAN) $(DBG) $(INCLUDES)
 LDFLAGS  := $(SAN)
 
+# Baslik bagimliligi: derleyici her .o yaninda bir .d dosyasi uretir ve
+# asagida include edilir. Bunsuz model_data.h gibi URETILEN basliklar
+# degistiginde make yeniden derlemez ve testler eski modeli dogrular.
+DEPFLAGS := -MMD -MP
+
 BUILD    := build
 UNITY_C  := test/unity/unity.c
 CORE_SRC := $(wildcard core/src/*.c)
@@ -19,6 +24,10 @@ CORE_SRC := $(wildcard core/src/*.c)
 TASK_SRC := firmware/src/tasks/task_logic.c
 TEST_SRC := $(wildcard test/test_*.c)
 BINS     := $(patsubst test/%.c,$(BUILD)/%,$(TEST_SRC))
+
+CORE_OBJ := $(patsubst core/src/%.c,$(BUILD)/core_%.o,$(CORE_SRC))
+TASK_OBJ := $(BUILD)/task_logic.o
+LIB_OBJ  := $(CORE_OBJ) $(TASK_OBJ) $(BUILD)/unity.o
 
 .PHONY: all test clean fetch-unity check-unity sim
 
@@ -44,12 +53,21 @@ check-unity:
 $(BUILD):
 	@mkdir -p $(BUILD)
 
-# Unity uctuncu parti koddur: kendi uyari politikamizi ona dayatmiyoruz (-w).
+# Unity ucuncu parti koddur: kendi uyari politikamiz ona dayatilmaz (-w).
 $(BUILD)/unity.o: $(UNITY_C) | $(BUILD)
-	@$(CC) $(CSTD) -w $(SAN) $(DBG) $(INCLUDES) -c $< -o $@
+	@$(CC) $(CSTD) -w $(SAN) $(DBG) $(INCLUDES) $(DEPFLAGS) -c $< -o $@
 
-$(BUILD)/test_%: test/test_%.c $(CORE_SRC) $(TASK_SRC) $(BUILD)/unity.o | $(BUILD)
-	@$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
+$(BUILD)/core_%.o: core/src/%.c | $(BUILD)
+	@$(CC) $(CFLAGS) $(DEPFLAGS) -c $< -o $@
+
+$(BUILD)/task_logic.o: firmware/src/tasks/task_logic.c | $(BUILD)
+	@$(CC) $(CFLAGS) $(DEPFLAGS) -c $< -o $@
+
+$(BUILD)/test_%.o: test/test_%.c | $(BUILD)
+	@$(CC) $(CFLAGS) $(DEPFLAGS) -c $< -o $@
+
+$(BUILD)/test_%: $(BUILD)/test_%.o $(LIB_OBJ)
+	@$(CC) $^ -o $@ $(LDFLAGS)
 
 ## Tum test binary'lerini derler ve kosar; biri bile duserse exit kodu 1.
 test: check-unity $(BINS)
@@ -63,11 +81,17 @@ test: check-unity $(BINS)
 	exit $$fail
 
 ## Uctan uca simulator: gercek core/ kodunu iz dosyalari uzerinde kosar.
-$(BUILD)/vad_sim: sim/vad_sim.c $(CORE_SRC) | $(BUILD)
-	@$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
+$(BUILD)/vad_sim.o: sim/vad_sim.c | $(BUILD)
+	@$(CC) $(CFLAGS) $(DEPFLAGS) -c $< -o $@
+
+$(BUILD)/vad_sim: $(BUILD)/vad_sim.o $(CORE_OBJ)
+	@$(CC) $^ -o $@ $(LDFLAGS)
 
 sim: $(BUILD)/vad_sim
 	@./$(BUILD)/vad_sim $(SIM_ARGS) sim/traces/*.csv
 
 clean:
 	@rm -rf $(BUILD)
+
+# Uretilen bagimlilik dosyalari: basliklar degisince yeniden derlemeyi tetikler.
+-include $(wildcard $(BUILD)/*.d)

@@ -48,4 +48,24 @@
 /* Kac pencerede bir saglik raporu (jitter, yigin, kuyruk) basilsin. */
 #define REPORT_EVERY_WINDOWS    10u
 
+/* --- DEVREYE ALMA ---
+ *
+ * Cihaz acilista makineyi saglikli varsayarak izler ve esigi o makinenin
+ * kendi hata dagilimindan turetir. Tek bir gomulu esik butun makineler
+ * icin kullanildiginda yanlis alarm orani yukselir; hata ile donus hizi
+ * arasindaki korelasyon +0.48 olarak olculmustur.
+ *
+ * Capraz dogrulamada olculen degisim: yanlis alarm %7.5'ten %2.0'a,
+ * balanssizlik tespiti %85.6'dan %98.0'a.
+ *
+ * Pencere sayisi demo icin secilmistir (~1.7 saniye) ve oynatma
+ * verisinin saglikli yarisina sigar. Saha kullaniminda dakikalar
+ * mertebesinde olmalidir. */
+#define COMMISSION_WINDOWS      12u
+#define COMMISSION_MARGIN       1.5f
+
+/* Ogrenilen esik fabrika esiginin bu katini asarsa devreye alma
+ * reddedilir ve fabrika esigi kullanilir. */
+#define COMMISSION_CEILING_X    2.0f
+
 #endif /* TASK_CONFIG_H */

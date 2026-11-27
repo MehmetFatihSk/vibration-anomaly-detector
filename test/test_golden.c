@@ -1,4 +1,4 @@
-/* test_golden.c - PROJENIN EN KRITIK TESTI.
+/* test_golden.c - Python ile C arasinda bit duzeyinde esitlik testi.
  *
  * Python'da egitilip nicemlenen model ile C'de kosan cikarim,
  * ayni girdi icin BIREBIR AYNI int8 degerleri uretmek zorundadir.

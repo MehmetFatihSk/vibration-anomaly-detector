@@ -15,8 +15,7 @@
  *
  *       np.sign(x) * np.floor(np.abs(x) + 0.5)
  *
- *   Kural bozulursa test/test_golden.c duser. Sessiz bir dogruluk
- *   kaybi yerine gurultulu bir hata alinmis olur.
+ *   Kural bozulursa test/test_golden.c duser.
  *
  * OZEL DEGERLER
  *   NaN        -> zero_point (yani 0.0'a karsilik gelen deger)

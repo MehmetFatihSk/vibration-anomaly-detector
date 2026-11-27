@@ -16,6 +16,7 @@
 #include "unity.h"
 
 #include "vad_anomaly.h"
+#include "vad_commission.h"
 #include "vad_pipeline.h"
 #include "vad_ring_buffer.h"
 
@@ -38,6 +39,7 @@ static const vad_scratch_t SCRATCH = { feats, xn, qin, buf_a, buf_b };
 static vad_ring_buffer_t      rb;
 static vad_anomaly_detector_t det;
 static vad_cadence_t          cadence;
+static vad_commission_t       comm;
 
 typedef struct {
     unsigned windows;      /* uretilen pencere sayisi */
@@ -126,8 +128,7 @@ static void test_ariza_baslayinca_alarm_calar(void)
         "arizali kayitta alarm calmali");
 }
 
-/* Alarm makul bir surede calmali: gec kalan bir alarm teknik olarak
- * dogru ama pratikte ise yaramaz. */
+/* Alarmin gecikmesi sinirli olmali. */
 static void test_alarm_gecikmesi_sinirli(void)
 {
     (void)feed(0u, PLAYBACK_FAULT_START);
@@ -151,8 +152,7 @@ static void test_arizali_bolumde_hata_belirgin_yuksek(void)
 
 /* Pencere ve adim uzunluklari MODELE GOMULUDUR: oznitelikler 256
  * orneklik pencerelerden hesaplanarak egitildi. Bu sabitler degisirse
- * oznitelik dagilimi kayar ve model gecersizlesir - sessizce degil,
- * gurultulu sekilde fark edilmeli. */
+ * oznitelik dagilimi kayar ve model gecersizlesir. */
 static void test_pencere_sabitleri_modelle_uyumlu(void)
 {
     TEST_ASSERT_EQUAL_UINT_MESSAGE(256u, VAD_WINDOW_LEN,
@@ -183,6 +183,91 @@ static void test_tampon_dolmadan_pencere_yok(void)
     TEST_ASSERT_EQUAL_UINT(0u, r.windows);
 }
 
+/* ===================== devreye alma ===================== */
+
+/* Verilen araligi yalnizca ESIK OGRENMEK icin isler; izleme yapilmaz. */
+static void commission(uint32_t from, uint32_t to)
+{
+    for (uint32_t i = from; i < to; i++) {
+        const vad_sample_t s = {
+            playback_data[i][0], playback_data[i][1], playback_data[i][2]
+        };
+        (void)vad_rb_push(&rb, s);
+        if (!vad_cadence_on_sample(&cadence, vad_rb_is_full(&rb), VAD_HOP)) {
+            continue;
+        }
+        if (vad_rb_copy_window(&rb, win, (uint16_t)VAD_WINDOW_LEN) != VAD_OK) {
+            continue;
+        }
+        float err = 0.0f;
+        if (vad_ensemble_run(&vad_model_ensemble, &SCRATCH, win,
+                             (uint16_t)VAD_WINDOW_LEN, &err) != VAD_OK) {
+            continue;
+        }
+        (void)vad_commission_update(&comm, err);
+        if (vad_commission_state(&comm) != VAD_COMMISSION_COLLECTING) {
+            return;
+        }
+    }
+}
+
+static void start_commission(void)
+{
+    const vad_commission_config_t ccfg = {
+        COMMISSION_WINDOWS, COMMISSION_MARGIN,
+        VAD_MODEL_THRESHOLD * COMMISSION_CEILING_X
+    };
+    TEST_ASSERT_EQUAL_INT(VAD_OK, vad_commission_init(&comm, &ccfg));
+}
+
+/* Saglikli makinede devreye alma tamamlanir ve ogrenilen esik fabrika
+ * esiginden daha siki olur. */
+static void test_saglikli_makinede_devreye_alma_basarili(void)
+{
+    start_commission();
+    commission(0u, PLAYBACK_FAULT_START);
+
+    TEST_ASSERT_EQUAL_INT_MESSAGE(VAD_COMMISSION_DONE,
+        vad_commission_state(&comm), "saglikli veriyle devreye alma basarili olmali");
+
+    const float learned = vad_commission_threshold(&comm, VAD_MODEL_THRESHOLD);
+    TEST_ASSERT_TRUE_MESSAGE(learned > 0.0f, "ogrenilen esik pozitif olmali");
+    TEST_ASSERT_TRUE_MESSAGE(learned < VAD_MODEL_THRESHOLD,
+        "ogrenilen esik fabrika esiginden siki olmali");
+}
+
+/* Devreye alinmis cihaz, ayni makinede ariza basladiginda alarm vermeli. */
+static void test_devreye_alinmis_cihaz_arizayi_yakalar(void)
+{
+    start_commission();
+    commission(0u, PLAYBACK_FAULT_START);
+    TEST_ASSERT_EQUAL_INT(VAD_COMMISSION_DONE, vad_commission_state(&comm));
+
+    const float thr = vad_commission_threshold(&comm, VAD_MODEL_THRESHOLD);
+    const vad_anomaly_config_t tuned = { thr, thr * 0.6f, 2u, 3u };
+    TEST_ASSERT_EQUAL_INT(VAD_OK, vad_anomaly_init(&det, &tuned));
+
+    const run_t r = feed(PLAYBACK_FAULT_START, PLAYBACK_SAMPLE_COUNT);
+    TEST_ASSERT_TRUE_MESSAGE(r.first_alarm > 0,
+        "devreye alinmis cihaz arizayi yakalamali");
+}
+
+/* Arizali bir makinede devreye alma reddedilir. Aksi durumda esik ariza
+ * seviyesine kalibre olur ve ariza tespit edilemez. */
+static void test_arizali_makinede_devreye_alma_reddedilir(void)
+{
+    start_commission();
+    commission(PLAYBACK_FAULT_START, PLAYBACK_SAMPLE_COUNT);
+
+    TEST_ASSERT_EQUAL_INT_MESSAGE(VAD_COMMISSION_REJECTED,
+        vad_commission_state(&comm),
+        "arizali veriyle devreye alma reddedilmeli");
+
+    /* Reddedilince fabrika esigine donulmeli: cihaz calisir kalmali. */
+    TEST_ASSERT_EQUAL_FLOAT(VAD_MODEL_THRESHOLD,
+        vad_commission_threshold(&comm, VAD_MODEL_THRESHOLD));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -194,5 +279,8 @@ int main(void)
     RUN_TEST(test_pencere_sabitleri_modelle_uyumlu);
     RUN_TEST(test_pencere_sayisi_beklenen);
     RUN_TEST(test_tampon_dolmadan_pencere_yok);
+    RUN_TEST(test_saglikli_makinede_devreye_alma_basarili);
+    RUN_TEST(test_devreye_alinmis_cihaz_arizayi_yakalar);
+    RUN_TEST(test_arizali_makinede_devreye_alma_reddedilir);
     return UNITY_END();
 }

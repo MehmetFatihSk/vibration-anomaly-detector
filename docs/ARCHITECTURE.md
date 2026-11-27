@@ -67,6 +67,7 @@ saniyede binlerce senaryo kosturmak mumkundur. Hedefteki kosum yalnizca
 | `vad_model` | INT8 dense katman cekirdegi (TFLite Micro yerine) | agirliklar flash'ta |
 | `vad_anomaly` | Yeniden uretim hatasi + histerezisli alarm karari | cagiran verir |
 | `vad_pipeline` | Yukaridakileri tek zincirde birlestirir | cagiran verir |
+| `vad_commission` | Makineye ozel esik ogrenir, saglikli olmayan devreye almayi reddeder | cagiran verir |
 | `hal_imu` | MPU6050 I2C surucusu + flash playback kaynagi | statik |
 | `hal_led` | Alarm LED'i | - |
 
@@ -85,6 +86,26 @@ bir yolu yoktur. "malloc kullanmayacagim" sozu yerine "malloc
 kullanamam" durumu.
 
 Ayrintili olcumler: [MEMORY_BUDGET.md](MEMORY_BUDGET.md)
+
+## Devreye alma (makineye ozel esik)
+
+Tek bir gomulu esigin butun makineler icin kullanilmasi yanlis alarm
+uretiyordu: yeniden uretim hatasi ile donus hizi arasinda +0.48 korelasyon
+olculdu. `vad_commission` modulu, cihaz acilista makineyi saglikli
+varsayarak izler ve esigi o makinenin tepe hatasindan turetir:
+
+    esik = (devreye alma suresince gorulen tepe hata) x 1.5
+
+Olculen kazanc (capraz dogrulama): yanlis alarm %7.5 -> %2.0, balanssizlik
+tespiti %85.6 -> %98.0, eksen kacikligi %58.2 -> %67.3.
+
+Devreye alma ARIZALI bir makinede yapilirsa esik ariza seviyesine kalibre
+olur ve cihaz sessizce ise yaramaz hale gelir. Onlem: fabrika esigi UST
+SINIR olarak verilir; asilirsa devreye alma reddedilir, fabrika esigine
+donulur ve durum raporlanir.
+
+Modul durum tutar ama bellek ayirmaz; durum cagiranin verdigi struct
+icindedir.
 
 ## Neden topluluk
 

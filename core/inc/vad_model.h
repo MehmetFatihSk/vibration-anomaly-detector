@@ -12,7 +12,7 @@
  *
  *   Agir ic dongu (carp-topla) TAMAMEN tamsayidir - hizli ve tam dogru.
  *   Noron basina yalnizca TEK float carpim yapilir. TFLite'in tamsayi
- *   M0/shift numarasi gereksiz karmasiklik olurdu: ESP32'de FPU var.
+ *   M0/shift yontemi gerekmez: ESP32'de FPU bulunur.
  *
  * TASMA: in_dim <= 4096 ve |terim| <= 255*255 iken toplam int32'ye rahat
  *        sigar (4096 * 65025 ~= 2.7e8). Bu model icin in_dim <= 12.

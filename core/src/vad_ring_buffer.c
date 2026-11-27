@@ -42,7 +42,7 @@ void vad_rb_reset(vad_ring_buffer_t *rb)
         return;
     }
     /* storage'a dokunulmaz: icerik mantiksal olarak silinir, fiziksel
-     * temizlik gereksiz is yuku olurdu. */
+     * temizlik gerekmez. */
     rb->head  = 0u;
     rb->count = 0u;
 }

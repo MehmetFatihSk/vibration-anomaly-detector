@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/MehmetFatihSk/vibration-anomaly-detector/actions/workflows/ci.yml/badge.svg)](https://github.com/MehmetFatihSk/vibration-anomaly-detector/actions/workflows/ci.yml)
 
-> **Durum: Aşama 6 / 7.** Algoritma, model ve firmware hazır; **89 test yeşil**.
+> **Durum: Aşama 6 / 7.** Algoritma, model ve firmware hazır; **102 test yeşil**.
 > Kalan: hedef donanımda yığın ve jitter ölçümü (bu iki değer şu an tahmindir
 > ve öyle işaretlenmiştir).
 
@@ -69,10 +69,39 @@ kuralını kullanır.
 |---|---|---|---|
 | RMS 3-sigma referansı | %10,2 ±2,9 | %64,7 ±0,9 | %15,3 ±1,5 |
 | Tek autoencoder | %7,5 ±1,0 | %78,9 ±2,4 | %53,7 ±6,0 |
-| **5 modelli topluluk** | **%7,5 ±1,0** | **%85,6 ±1,2** | **%58,2 ±0,2** |
+| 5 modelli topluluk | %7,5 ±1,0 | %85,6 ±1,2 | %58,2 ±0,2 |
+| **Topluluk + devreye alma** | **%2,0** | **%98,0** | **%67,3** |
 
 Autoencoder, basit RMS eşiğini **daha düşük** yanlış alarm oranında her iki
-arıza tipinde de geçti. Zor olan eksen kaçıklığı sınıfında fark **3,8 kat**.
+arıza tipinde de geçti. Makineye özel eşik öğrenmesi (devreye alma) eklenince
+yanlış alarm **3,75 kat** düştü ve tespit oranları her iki sınıfta da yükseldi.
+
+### Devreye alma: makineye özel eşik
+
+Tek bir gömülü eşiği bütün makineler için kullanmak yanlış alarm üretiyordu.
+Ölçüldü: yeniden üretim hatası ile dönüş hızı arasında **+0,48 korelasyon**
+var; yüksek devirli sağlıklı makineler eşiğe yaklaşıyor.
+
+Çözüm, saha sistemlerinin standart yöntemi: cihaz kurulduğunda makineyi
+sağlıklı olduğu varsayılan bir süre izler ve eşiğini **o makinenin kendi**
+hata dağılımından belirler.
+
+```
+eşik = (devreye alma süresince görülen tepe hata) × 1,5
+```
+
+**Sessiz başarısızlık riski ve önlemi.** Devreye alma arızalı bir makinede
+yapılırsa eşik çok yukarı kaçar ve cihaz arızayı hiçbir zaman göremez — fark
+edilmesi en zor hata tipi. Bu yüzden fabrika eşiği **üst sınır** olarak
+kullanılır: öğrenilen eşik bu sınırı aşarsa devreye alma **reddedilir**,
+fabrika eşiğine dönülür ve durum raporlanır. Sessiz değil gürültülü
+başarısızlık.
+
+Bu davranış hem birim testleriyle hem de entegrasyon testiyle doğrulanmıştır.
+
+> Veri setindeki "makineler" aslında aynı tezgâhın farklı devirleridir. Gerçek
+> sahada makineler arası fark daha büyük olacağından bu kazanç iyimser bir
+> tahmindir; mekanizma doğru, büyüklüğü sahada değişebilir.
 
 ### Neden üç tohumun ortalaması
 
@@ -97,9 +126,8 @@ katmanını görmüyor. Yukarıdaki rakamlar düzeltilmiş ölçümlerdir.
 
 - **Eksen kaçıklığının ancak %58'i yakalanıyor.** MPU6050'nin yaklaşık 1 kHz
   bant genişliği bu arıza tipinin imzası için yetersiz kalıyor.
-- **Yanlış alarm oranı saha kullanımı için yüksek** (%7,5). Gerçek sistemler
-  makine başına ayrı bir temel çizgi öğrenir; burada 12–61 Hz arasındaki 49
-  kayıt tek bir "normal" tanımına sıkıştırıldı. Yanlış alarmın asıl kaynağı bu.
+- **Yanlış alarm oranı hâlâ saha hedefinin üstünde** (%2,0; hedef <%1).
+  Devreye alma bunu 3,75 kat düşürdü ama tek başına yetmiyor.
 - **Eğitim verisi 49 kayıtla sınırlı.** MAFAULDA'nın sağlıklı sınıfının tamamı
   budur; daha fazla veri indirmek eğitim setini büyütmez.
 - **Kod hedef donanımda hiç çalıştırılmadı.** Derleniyor ve bellek ayak izi
@@ -114,19 +142,26 @@ katmanını görmüyor. Yukarıdaki rakamlar düzeltilmiş ölçümlerdir.
 Tek fark, verinin sensör yerine dosyadan gelmesidir.
 
 ```
-$ make sim
-model: 5 modelli topluluk, 8-8-4-8-8 INT8 (1520 bayt) | eşik 0.5400
+$ make sim SIM_ARGS=-c10
+model: 5 modelli topluluk, 8-8-4-8-8 INT8 (1520 bayt) | fabrika eşiği 0.5400
+devreye alma: ilk 10 pencere (makineye özel eşik öğrenilir)
 
 saglikli_29.4912Hz.csv
-  pencere 38 | hata ort 0.0822  maks 0.2238 | eşik üstü 0
-  zaman çizgisi: ......................................
+  pencere 38 | hata ort 0.0822  maks 0.2238 | esik 0.3358 | eşik üstü 0
+  devreye alma: tamam, esik makineye gore ogrenildi
+  zaman çizgisi: cccccccccc............................
   KARAR: sessiz
 
 imbalance_35g_29.9008Hz.csv
-  pencere 38 | hata ort 2.2970  maks 8.1847 | eşik üstü 29
-  zaman çizgisi: ......!AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
-  KARAR: >>> ALARM <<<  (pencere 7'de tetiklendi)
+  pencere 38 | hata ort 2.2970  maks 8.1847 | esik 0.5400 | eşik üstü 29
+  devreye alma: REDDEDILDI (makine saglikli gorunmuyor) -> fabrika esigi
+  zaman çizgisi: cccccccccc!AAAAAAAAAAAAAAAAAAAAAAAAAAA
+  KARAR: >>> ALARM <<<  (pencere 12'de tetiklendi)
 ```
+
+İlk on pencere (`c`) devreye almadır. Sağlıklı makinede eşik 0,5400'den
+0,3358'e **sıkılaşıyor**; arızalı makinede devreye alma reddedilip fabrika
+eşiğine dönülüyor ve alarm yine çalıyor.
 
 Demo kayıtları aynı devirde (~29–30 Hz) seçildi; böylece fark hızdan değil
 arıza durumundan geliyor.
@@ -143,7 +178,7 @@ Fiziksel donanım kullanılmadı. Doğrulama üç katmanlıdır:
 
 | Katman | Neyi kanıtlıyor |
 |---|---|
-| **89 test** (Unity, ASan + UBSan) | Her modülün sözleşmesine uyduğunu ve modüllerin doğru bağlandığını |
+| **102 test** (Unity, ASan + UBSan) | Her modülün sözleşmesine uyduğunu ve modüllerin doğru bağlandığını |
 | **Uçtan uca golden test** | C kodunun Python referansıyla **aynı sayıları** ürettiğini |
 | **ESP32 derlemesi + ELF ölçümü** | Kodun hedefe sığdığını ve kaynak bütçesini |
 
@@ -199,8 +234,9 @@ Mimari ve tasarım gerekçeleri: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 ## Kurulum
 
 ```bash
-make test                      # 89 test (Unity, ASan + UBSan)
+make test                      # 102 test (Unity, ASan + UBSan)
 make sim                       # uçtan uca simülasyon
+make sim SIM_ARGS=-c10         # devreye alma ile
 python3 tools/check_rules.py   # mimari kural denetimi
 ```
 

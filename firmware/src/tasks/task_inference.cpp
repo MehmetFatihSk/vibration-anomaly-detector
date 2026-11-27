@@ -1,11 +1,10 @@
 /* task_inference.cpp - DUSUK oncelikli isleme gorevi.
  *
  * Kuyruktan ornekleri alir, ring buffer'a yazar ve her VAD_HOP ornekte
- * bir tum zinciri kosar. Bu gorev uzun surse bile Task_Sensor onu keser
- * ve ornekleme temposu bozulmaz - FreeRTOS'a gecmenin sebebi tam olarak
- * budur.
+ * tum zinciri kosar. Gorev uzun surse bile Task_Sensor daha yuksek
+ * oncelikli oldugu icin onu keser ve ornekleme temposu korunur.
  *
- * TUM TAMPONLAR STATIK. Bu gorev icinde hicbir dinamik tahsis yoktur.
+ * Tum tamponlar statiktir; bu gorev icinde dinamik tahsis yoktur.
  */
 #include <Arduino.h>
 #include <freertos/FreeRTOS.h>
@@ -13,6 +12,7 @@
 #include <freertos/task.h>
 
 #include "vad_anomaly.h"
+#include "vad_commission.h"
 #include "vad_pipeline.h"
 #include "vad_ring_buffer.h"
 
@@ -36,6 +36,7 @@ static int8_t                 buf_a[VAD_MODEL_MAX_DIM];
 static int8_t                 buf_b[VAD_MODEL_MAX_DIM];
 static vad_ring_buffer_t      rb;
 static vad_anomaly_detector_t det;
+static vad_commission_t       comm;
 
 /* Cikarim hatti core/vad_pipeline.c icindedir; host simulatoru da ayni
  * fonksiyonu cagirir. */
@@ -80,6 +81,16 @@ void task_inference(void *arg)
     };
     (void)vad_anomaly_init(&det, &cfg);
 
+    const vad_commission_config_t ccfg = {
+        COMMISSION_WINDOWS, COMMISSION_MARGIN,
+        VAD_MODEL_THRESHOLD * COMMISSION_CEILING_X
+    };
+    bool commissioning = (vad_commission_init(&comm, &ccfg) == VAD_OK);
+    if (commissioning) {
+        Serial.printf("devreye alma: %u pencere boyunca makine saglikli "
+                      "varsayilarak esik ogreniliyor\n", COMMISSION_WINDOWS);
+    }
+
     /* Pencere temposu task_logic'te; host'ta test edilmis mantigin
      * aynisini kullaniyoruz. */
     vad_cadence_t cadence;
@@ -108,6 +119,27 @@ void task_inference(void *arg)
                                                  &err);
         const uint32_t dt = micros() - t0;
         if (st != VAD_OK) { continue; }
+
+        /* Devreye alma suresince izleme yapilmaz; yalnizca esik ogrenilir. */
+        if (commissioning) {
+            (void)vad_commission_update(&comm, err);
+            if (vad_commission_state(&comm) != VAD_COMMISSION_COLLECTING) {
+                commissioning = false;
+                const bool ok =
+                    (vad_commission_state(&comm) == VAD_COMMISSION_DONE);
+                const float thr =
+                    vad_commission_threshold(&comm, VAD_MODEL_THRESHOLD);
+                const vad_anomaly_config_t tuned = { thr, thr * 0.6f, 2u, 3u };
+                (void)vad_anomaly_init(&det, &tuned);
+
+                Serial.printf("devreye alma: %s | esik %.4f\n",
+                              ok ? "tamam, esik makineye gore ogrenildi"
+                                 : "REDDEDILDI (makine saglikli gorunmuyor), "
+                                   "fabrika esigi kullaniliyor",
+                              (double)thr);
+            }
+            continue;
+        }
 
         bool alarm = false;
         (void)vad_anomaly_update(&det, err, &alarm);

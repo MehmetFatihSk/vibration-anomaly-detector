@@ -6,7 +6,7 @@
  *
  * HATA OLCUSU: ortalama kare hata (MSE), GERCEK (dequantize edilmis)
  * alanda hesaplanir. Nicemlenmis alanda hesaplamak, giris ve cikisin
- * farkli scale'leri olabilecegi icin yanlis olurdu.
+ * farkli scale'leri olabilir.
  *
  * NEDEN HISTEREZIS: Tek bir esikle karsilastirmak, hata esigin
  * etrafinda gezindiginde alarmi saniyede defalarca actirip kapatir

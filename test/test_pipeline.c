@@ -105,7 +105,7 @@ static void test_null_reddeder(void)
 
 }
 
-/* Bos topluluk anlamsizdir; sessizce 0 dondurmek yerine reddedilmeli. */
+/* Bos topluluk gecersiz bir yapilandirmadir ve reddedilir. */
 static void test_bos_topluluk_reddedilir(void)
 {
     float err = 0.0f;

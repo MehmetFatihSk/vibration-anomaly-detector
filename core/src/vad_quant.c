@@ -24,7 +24,7 @@ static float round_half_away(float v)
 int8_t vad_round_saturate_int8(float v)
 {
     if (isnan(v)) {
-        return 0; /* tamsayiya donusum tanimsiz olurdu */
+        return 0; /* tamsayiya donusum tanimsiz davranistir */
     }
     v = round_half_away(v);
     if (v < Q_MIN) { v = Q_MIN; }

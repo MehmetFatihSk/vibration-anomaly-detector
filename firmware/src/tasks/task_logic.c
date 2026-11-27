@@ -24,7 +24,7 @@ bool vad_sensor_on_sample(const vad_queue_if_t *q,
     st->samples++;
 
     if ((q->send == NULL) || !q->send(q->ctx, sample)) {
-        st->dropped++;      /* sessizce kaybolmaz: sayilir ve raporlanir */
+        st->dropped++;      /* dusen ornek sayilir ve raporlanir */
         return false;
     }
 

@@ -38,7 +38,7 @@ vad_status_t vad_anomaly_init(vad_anomaly_detector_t     *d,
     if ((d == NULL) || (cfg == NULL)) {
         return VAD_ERR_NULL;
     }
-    /* off > on olsaydi histerezis ters doner, alarm hic kapanmazdi. */
+    /* off > on durumunda histerezis ters doner ve alarm kapanmaz. */
     if (cfg->threshold_off > cfg->threshold_on) {
         return VAD_ERR_PARAM;
     }

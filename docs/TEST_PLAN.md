@@ -19,13 +19,13 @@ yok, `core/` donanimdan bagimsiz) her CI kosusunda denetler.
 | `test_features.c` | 10 | rms/p2p/crest/zcr, elle hesaplanmis beklenen degerlerle |
 | `test_quant.c` | 11 | Yuvarlama kurali, doygunluk, NaN/sonsuz, gidis-donus hatasi |
 | `test_model.c` | 11 | Dense katman: zero_point, yeniden olcekleme, ReLU tabani |
-| `test_anomaly.c` | 14 | MSE, cift esik histerezisi, ardisik pencere sayimi |
+| `test_anomaly.c` | 16 | MSE, cift esik histerezisi, kayan pencerede K/N karari |
 | `test_golden.c` | 6 | Katmanlarin Python ile bit-exact esitligi (24 vektor) |
 | `test_pipeline.c` | 7 | **Ham pencereden hata degerine kadar tum hat** (6 pencere) |
 | `test_task_logic.c` | 11 | Jitter takibi, dusen ornek sayimi, kuyruk zirvesi, zaman sarmasi, pencere temposu |
 | `test_integration.c` | 11 | **Zincirin tamami**: ornek -> ring buffer -> tempo -> topluluk -> alarm, devreye alma senaryolari dahil |
 | `test_commission.c` | 10 | Esik ogrenme, arizali makinede reddetme, fabrika esigine donus |
-| **toplam** | **102** | |
+| **toplam** | **104** | |
 
 ## Beklenen degerler nereden geliyor
 

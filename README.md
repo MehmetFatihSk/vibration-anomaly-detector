@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/MehmetFatihSk/vibration-anomaly-detector/actions/workflows/ci.yml/badge.svg)](https://github.com/MehmetFatihSk/vibration-anomaly-detector/actions/workflows/ci.yml)
 
-> **Durum: Aşama 6 / 7.** Algoritma, model ve firmware hazır; **102 test yeşil**.
+> **Durum: Aşama 6 / 7.** Algoritma, model ve firmware hazır; **104 test yeşil**.
 > Kalan: hedef donanımda yığın ve jitter ölçümü (bu iki değer şu an tahmindir
 > ve öyle işaretlenmiştir).
 
@@ -70,11 +70,35 @@ kuralını kullanır.
 | RMS 3-sigma referansı | %10,2 ±2,9 | %64,7 ±0,9 | %15,3 ±1,5 |
 | Tek autoencoder | %7,5 ±1,0 | %78,9 ±2,4 | %53,7 ±6,0 |
 | 5 modelli topluluk | %7,5 ±1,0 | %85,6 ±1,2 | %58,2 ±0,2 |
-| **Topluluk + devreye alma** | **%2,0** | **%98,0** | **%67,3** |
+| Topluluk + devreye alma | %2,0 | %98,0 | %67,3 |
+| **+ 3/5 karar kuralı** | **%0,0** | %95,9 | %67,3 |
 
 Autoencoder, basit RMS eşiğini **daha düşük** yanlış alarm oranında her iki
 arıza tipinde de geçti. Makineye özel eşik öğrenmesi (devreye alma) eklenince
 yanlış alarm **3,75 kat** düştü ve tespit oranları her iki sınıfta da yükseldi.
+
+### Karar kuralı: kayan pencerede K/N
+
+Alarm tek bir pencereye bakarak verilmez. Son **5 pencerenin en az 3'ü**
+eşiği aşarsa alarm verilir.
+
+Önceki kural "üst üste N pencere" idi ve kırılgandı: arıza sinyalindeki tek
+bir boşluk sayacı sıfırlıyordu. K/N kuralı bu boşluklara dayanıklıdır ve
+"üst üste N" onun özel halidir (K = N).
+
+Ölçülen fark (devreye alma kalibrasyonu ile, 7 katlamalı çapraz doğrulama):
+
+| Kural | Yanlış alarm | Balanssızlık | Eksen kaçıklığı | Gecikme |
+|---|---|---|---|---|
+| üst üste 2 | %2,0 | %98,0 | %67,3 | 2 pencere |
+| üst üste 3 | %0,0 | %95,9 | %65,3 | 3 pencere |
+| **3 / 5** | **%0,0** | %95,9 | **%67,3** | 3 pencere |
+
+3/5, "üst üste 3" ile aynı yanlış alarm ve aynı gecikmede eksen kaçıklığı
+tespitini 2 puan yukarı taşıyor.
+
+> %0,0 değeri 49 kayıttan 0'ı demektir; ölçüm çözünürlüğünün tabanıdır.
+> %0 ile %1 ayırt edilemez.
 
 ### Devreye alma: makineye özel eşik
 
@@ -126,8 +150,10 @@ katmanını görmüyor. Yukarıdaki rakamlar düzeltilmiş ölçümlerdir.
 
 - **Eksen kaçıklığının ancak %58'i yakalanıyor.** MPU6050'nin yaklaşık 1 kHz
   bant genişliği bu arıza tipinin imzası için yetersiz kalıyor.
-- **Yanlış alarm oranı hâlâ saha hedefinin üstünde** (%2,0; hedef <%1).
-  Devreye alma bunu 3,75 kat düşürdü ama tek başına yetmiyor.
+- **Yanlış alarm ölçüm tabanına indi ama bu "sıfır" demek değil.** 49 sağlıklı
+  kayıttan hiçbiri alarm vermedi; bu çözünürlükte %0 ile %1 ayırt edilemez.
+  Saha için gereken oran çok daha düşüktür ve kayıtlar 5 saniyelik olduğu için
+  dakikalar ölçeğindeki davranış bu veriyle ölçülemez.
 - **Eğitim verisi 49 kayıtla sınırlı.** MAFAULDA'nın sağlıklı sınıfının tamamı
   budur; daha fazla veri indirmek eğitim setini büyütmez.
 - **Kod hedef donanımda hiç çalıştırılmadı.** Derleniyor ve bellek ayak izi
@@ -178,7 +204,7 @@ Fiziksel donanım kullanılmadı. Doğrulama üç katmanlıdır:
 
 | Katman | Neyi kanıtlıyor |
 |---|---|
-| **102 test** (Unity, ASan + UBSan) | Her modülün sözleşmesine uyduğunu ve modüllerin doğru bağlandığını |
+| **104 test** (Unity, ASan + UBSan) | Her modülün sözleşmesine uyduğunu ve modüllerin doğru bağlandığını |
 | **Uçtan uca golden test** | C kodunun Python referansıyla **aynı sayıları** ürettiğini |
 | **ESP32 derlemesi + ELF ölçümü** | Kodun hedefe sığdığını ve kaynak bütçesini |
 
@@ -234,7 +260,7 @@ Mimari ve tasarım gerekçeleri: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 ## Kurulum
 
 ```bash
-make test                      # 102 test (Unity, ASan + UBSan)
+make test                      # 104 test (Unity, ASan + UBSan)
 make sim                       # uçtan uca simülasyon
 make sim SIM_ARGS=-c10         # devreye alma ile
 python3 tools/check_rules.py   # mimari kural denetimi

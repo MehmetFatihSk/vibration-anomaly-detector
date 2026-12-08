@@ -48,6 +48,20 @@
 /* Kac pencerede bir saglik raporu (jitter, yigin, kuyruk) basilsin. */
 #define REPORT_EVERY_WINDOWS    10u
 
+/* --- KARAR KURALI ---
+ *
+ * Alarm, son ALARM_WINDOW_N pencerenin en az ALARM_TRIGGER_K'si esigi
+ * astiginda verilir. K == N ozel hali "ust uste N pencere" kuralidir.
+ *
+ * 3/5 secildi: capraz dogrulamada "ust uste 3" ile ayni yanlis alarm ve
+ * ayni gecikmeyi verirken eksen kacikligi tespitini %65.3'ten %67.3'e
+ * cikariyor. Ariza sinyalindeki kisa bosluklar sayaci sifirlamiyor.
+ *
+ * 1 pencere = VAD_HOP ornek = 128 ms. */
+#define ALARM_WINDOW_N          5u
+#define ALARM_TRIGGER_K         3u
+#define ALARM_CLEAR_N           3u
+
 /* --- DEVREYE ALMA ---
  *
  * Cihaz acilista makineyi saglikli varsayarak izler ve esigi o makinenin

@@ -11,7 +11,7 @@
  * cagirir. Ayni kaynak, ayni model_data.h, dinamik bellek yok.
  *
  * Kullanim:  ./build/vad_sim [-nN] [-cM] iz1.csv [iz2.csv ...]
- *            -nN : alarm icin gereken ardisik pencere sayisi (varsayilan 2)
+ *            -nK : alarm icin son 5 pencerede gereken asim sayisi (varsayilan 3)
  *            -cM : ilk M pencereyle devreye alma (makineye ozel esik)
  */
 #include <stdio.h>
@@ -43,7 +43,7 @@ static const vad_scratch_t SCRATCH = { feats, xn, qin, buf_a, buf_b };
 /* Devreye alma tavani, fabrika esiginin kati olarak verilir. */
 #define COMMISSION_CEILING_FACTOR 2.0f
 
-static int run_trace(const char *path, uint16_t consecutive_on,
+static int run_trace(const char *path, uint8_t window_n, uint8_t trigger_k,
                      uint16_t commission_windows)
 {
     FILE *f = fopen(path, "r");
@@ -61,7 +61,7 @@ static int run_trace(const char *path, uint16_t consecutive_on,
     const vad_anomaly_config_t cfg = {
         VAD_MODEL_THRESHOLD,          /* threshold_on  */
         VAD_MODEL_THRESHOLD * 0.6f,   /* threshold_off */
-        consecutive_on,
+        window_n, trigger_k,
         3u                            /* alarmin kapanmasi icin ardisik temiz */
     };
     vad_anomaly_detector_t det;
@@ -124,7 +124,7 @@ static int run_trace(const char *path, uint16_t consecutive_on,
                 const float learned =
                     vad_commission_threshold(&comm, cfg.threshold_on);
                 const vad_anomaly_config_t tuned = {
-                    learned, learned * 0.6f, consecutive_on, 3u
+                    learned, learned * 0.6f, window_n, trigger_k, 3u
                 };
                 (void)vad_anomaly_init(&det, &tuned);
                 cfg_on = learned;
@@ -167,14 +167,14 @@ static int run_trace(const char *path, uint16_t consecutive_on,
 
 int main(int argc, char **argv)
 {
-    uint16_t need = 2u;
+    uint8_t  need = 3u;   /* son 5 pencerede 3 asim */
     uint16_t comm = 0u;
     int      i    = 1;
 
     while ((i < argc) && (argv[i][0] == '-')) {
         if (strncmp(argv[i], "-n", 2) == 0) {
-            need = (uint16_t)atoi(argv[i] + 2);
-            if (need == 0u) { need = 1u; }
+            need = (uint8_t)atoi(argv[i] + 2);
+            if ((need == 0u) || (need > 5u)) { need = 3u; }
         } else if (strncmp(argv[i], "-c", 2) == 0) {
             comm = (uint16_t)atoi(argv[i] + 2);
         } else {
@@ -183,11 +183,11 @@ int main(int argc, char **argv)
         i++;
     }
     if (i >= argc) {
-        fprintf(stderr, "kullanim: %s [-nN] [-cM] iz.csv [iz.csv ...]\n", argv[0]);
+        fprintf(stderr, "kullanim: %s [-nK] [-cM] iz.csv [iz.csv ...]\n", argv[0]);
         return 2;
     }
 
-    printf("model: %s | fabrika esigi %.4f | alarm icin %u ardisik pencere\n",
+    printf("model: %s | fabrika esigi %.4f | alarm kurali %u/5 pencere\n",
            "5 modelli topluluk, 8-8-4-8-8 INT8 (1520 bayt)",
            (double)VAD_MODEL_THRESHOLD, need);
     if (comm > 0u) {
@@ -197,7 +197,7 @@ int main(int argc, char **argv)
 
     int rc = 0;
     for (; i < argc; i++) {
-        rc |= run_trace(argv[i], need, comm);
+        rc |= run_trace(argv[i], 5u, need, comm);
     }
     return rc;
 }

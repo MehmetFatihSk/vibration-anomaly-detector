@@ -77,7 +77,8 @@ void task_inference(void *arg)
     (void)vad_rb_init(&rb, rb_storage, (uint16_t)VAD_WINDOW_LEN);
 
     const vad_anomaly_config_t cfg = {
-        VAD_MODEL_THRESHOLD, VAD_MODEL_THRESHOLD * 0.6f, 2u, 3u
+        VAD_MODEL_THRESHOLD, VAD_MODEL_THRESHOLD * 0.6f,
+        ALARM_WINDOW_N, ALARM_TRIGGER_K, ALARM_CLEAR_N
     };
     (void)vad_anomaly_init(&det, &cfg);
 
@@ -129,7 +130,10 @@ void task_inference(void *arg)
                     (vad_commission_state(&comm) == VAD_COMMISSION_DONE);
                 const float thr =
                     vad_commission_threshold(&comm, VAD_MODEL_THRESHOLD);
-                const vad_anomaly_config_t tuned = { thr, thr * 0.6f, 2u, 3u };
+                const vad_anomaly_config_t tuned = {
+                    thr, thr * 0.6f,
+                    ALARM_WINDOW_N, ALARM_TRIGGER_K, ALARM_CLEAR_N
+                };
                 (void)vad_anomaly_init(&det, &tuned);
 
                 Serial.printf("devreye alma: %s | esik %.4f\n",

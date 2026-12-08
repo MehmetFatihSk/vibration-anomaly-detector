@@ -65,7 +65,7 @@ saniyede binlerce senaryo kosturmak mumkundur. Hedefteki kosum yalnizca
 | `vad_features` | 256 ornekten 12 oznitelik (rms, p2p, crest, zcr x 3 eksen) | durumsuz |
 | `vad_quant` | float <-> int8 affine donusum; **yuvarlama kuralinin tek tanimi** | durumsuz |
 | `vad_model` | INT8 dense katman cekirdegi (TFLite Micro yerine) | agirliklar flash'ta |
-| `vad_anomaly` | Yeniden uretim hatasi + histerezisli alarm karari | cagiran verir |
+| `vad_anomaly` | Yeniden uretim hatasi + cift esik + kayan pencerede K/N karari | cagiran verir |
 | `vad_pipeline` | Yukaridakileri tek zincirde birlestirir | cagiran verir |
 | `vad_commission` | Makineye ozel esik ogrenir, saglikli olmayan devreye almayi reddeder | cagiran verir |
 | `hal_imu` | MPU6050 I2C surucusu + flash playback kaynagi | statik |
@@ -86,6 +86,24 @@ bir yolu yoktur. "malloc kullanmayacagim" sozu yerine "malloc
 kullanamam" durumu.
 
 Ayrintili olcumler: [MEMORY_BUDGET.md](MEMORY_BUDGET.md)
+
+## Karar kurali: kayan pencerede K/N
+
+Alarm, son `window_n` pencerenin en az `trigger_k`'si esigi astiginda
+verilir. Gecmis 32 bitlik bir maskede tutulur; ek bellek gerekmez.
+
+`trigger_k == window_n` ozel hali "ust uste N pencere" kuralidir, yani
+tek mekanizma ikisini de kapsar. K < N secildiginde kural ariza
+sinyalindeki kisa bosluklara dayanikli olur.
+
+Secilen deger 3/5. Olculen fark (devreye alma ile, 7 katlamali CV):
+"ust uste 3" ile ayni yanlis alarm ve ayni gecikmede eksen kacikligi
+tespiti %65.3'ten %67.3'e cikiyor.
+
+Alarmin KAPANMASI ayri bir kurala baglidir: `consecutive_off` kadar
+ardisik pencere `threshold_off`un altinda kalmalidir. Acilma ve kapanma
+kosullarinin farkli olmasi (Schmitt tetigi) esigin eteginde alarmin
+acilip kapanmasini onler.
 
 ## Devreye alma (makineye ozel esik)
 

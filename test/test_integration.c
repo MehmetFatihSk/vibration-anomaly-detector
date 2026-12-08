@@ -54,7 +54,8 @@ void setUp(void)
         vad_rb_init(&rb, rb_storage, (uint16_t)VAD_WINDOW_LEN));
 
     const vad_anomaly_config_t cfg = {
-        VAD_MODEL_THRESHOLD, VAD_MODEL_THRESHOLD * 0.6f, 2u, 3u
+        VAD_MODEL_THRESHOLD, VAD_MODEL_THRESHOLD * 0.6f,
+        ALARM_WINDOW_N, ALARM_TRIGGER_K, ALARM_CLEAR_N
     };
     TEST_ASSERT_EQUAL_INT(VAD_OK, vad_anomaly_init(&det, &cfg));
     vad_cadence_reset(&cadence);
@@ -244,7 +245,9 @@ static void test_devreye_alinmis_cihaz_arizayi_yakalar(void)
     TEST_ASSERT_EQUAL_INT(VAD_COMMISSION_DONE, vad_commission_state(&comm));
 
     const float thr = vad_commission_threshold(&comm, VAD_MODEL_THRESHOLD);
-    const vad_anomaly_config_t tuned = { thr, thr * 0.6f, 2u, 3u };
+    const vad_anomaly_config_t tuned = {
+        thr, thr * 0.6f, ALARM_WINDOW_N, ALARM_TRIGGER_K, ALARM_CLEAR_N
+    };
     TEST_ASSERT_EQUAL_INT(VAD_OK, vad_anomaly_init(&det, &tuned));
 
     const run_t r = feed(PLAYBACK_FAULT_START, PLAYBACK_SAMPLE_COUNT);

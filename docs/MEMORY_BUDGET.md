@@ -5,6 +5,10 @@ Olcum kaynagi: `.pio/build/esp32dev/firmware.elf`, `xtensa-esp32-elf-nm` ve
 
 Hedef: ESP32 (esp32dev), 320 KB dahili SRAM, 1.25 MB uygulama bolumu.
 
+Olcumler `espressif32@7.1.2` arac zinciriyle alinmistir. Surum
+platformio.ini icinde sabitlenmistir; sabitlenmeseydi rakamlar platform
+guncellendikce sessizce kayardi.
+
 ## Toplam (Arduino framework dahil)
 
 | Surum | RAM | Flash |

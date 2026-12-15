@@ -13,6 +13,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Makefile varsayilan olarak clang kullanir. Runner imajinda clang
+      # bulunmazsa derleme "command not found" ile aninda duser; bu adim
+      # varligi garanti eder.
+      - name: Derleyici kurulumu
+        run: |
+          if ! command -v clang >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq clang
+          fi
+
+      # Surum kayda gecer: -Werror acik oldugu icin derleyici surumu
+      # degistiginde yeni bir uyari hataya donusebilir.
+      - name: Ortam
+        run: |
+          clang --version | head -1
+          make --version | head -1
+          python3 --version
+
       # Once mimari kurallar: ihlal varsa testleri beklemeye gerek yok.
       - name: Mimari kurallari
         run: python3 tools/check_rules.py
@@ -46,6 +64,9 @@ jobs:
 
       - name: PlatformIO kurulumu
         run: pip install --upgrade platformio
+
+      - name: Platform surumu
+        run: pio platform show espressif32 | head -5
 
       - name: Derle
         run: pio run

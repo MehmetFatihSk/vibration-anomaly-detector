@@ -10,7 +10,10 @@ SAN      := -fsanitize=address,undefined -fno-omit-frame-pointer
 DBG      := -g -O1
 INCLUDES := -Icore/inc -Itest/unity -Itest/support -Ifirmware/src/model -Ifirmware/src/tasks
 CFLAGS   := $(CSTD) $(WARN) $(SAN) $(DBG) $(INCLUDES)
-LDFLAGS  := $(SAN)
+# -lm: matematik kutuphanesi. macOS'ta libSystem icinde oldugu icin
+# kendiliginden baglanir, Linux'ta acikca verilmesi gerekir; aksi halde
+# sqrtf/floorf gibi cagrilar "undefined reference" ile duser.
+LDFLAGS  := $(SAN) -lm
 
 # Baslik bagimliligi: derleyici her .o yaninda bir .d dosyasi uretir ve
 # asagida include edilir. Bunsuz model_data.h gibi URETILEN basliklar
